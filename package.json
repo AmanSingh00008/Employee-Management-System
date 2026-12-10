@@ -7,9 +7,5 @@
         "build": "npm run build --prefix Frontend",
         "lint": "npm run lint --prefix Frontend",
         "preview": "npm run preview --prefix Frontend"
-    },
-    "dependencies": {
-        "express-rate-limit": "^8.7.1",
-        "multer": "^2.4.0"
     }
 }
