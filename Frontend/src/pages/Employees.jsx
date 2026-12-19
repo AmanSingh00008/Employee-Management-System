@@ -489,6 +489,8 @@ function Employees() {
             <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 focus-within:border-indigo-500">
               <Search size={18} className="shrink-0 text-slate-400" />
               <input
+                type="search"
+                aria-label="Search employees"
                 value={search}
                 onChange={(event) => updateSearch(event.target.value)}
                 placeholder="Search name, email, designation..."
@@ -496,18 +498,24 @@ function Employees() {
               />
             </label>
 
-            <select value={departmentFilter} onChange={(event) => updateDepartment(event.target.value)} className={selectClass}>
+            <select aria-label="Filter employees by department" value={departmentFilter} onChange={(event) => updateDepartment(event.target.value)} className={selectClass}>
               <option>All Departments</option>
               {departments.map((department) => <option key={department._id}>{department.name}</option>)}
             </select>
 
-            <select value={statusFilter} onChange={(event) => updateStatus(event.target.value)} className={selectClass}>
+            <select aria-label="Filter employees by status" value={statusFilter} onChange={(event) => updateStatus(event.target.value)} className={selectClass}>
               <option>All Statuses</option>
               <option>Active</option>
               <option>On Leave</option>
               <option>Inactive</option>
             </select>
           </div>
+          {(search || departmentFilter !== "All Departments" || statusFilter !== "All Statuses") && (
+            <button type="button" className="mt-3 text-sm font-semibold text-indigo-700"
+              onClick={() => { updateSearch(""); updateDepartment("All Departments"); updateStatus("All Statuses"); }}>
+              Clear employee filters
+            </button>
+          )}
         </div>
 
         <div className="overflow-x-auto">

@@ -712,6 +712,8 @@ function Departments() {
         <div className="flex items-center gap-2 text-sm text-slate-500">
           <Search size={16} />
           <input
+            type="search"
+            aria-label="Search departments"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -724,6 +726,7 @@ function Departments() {
 
         <div className="flex flex-wrap items-center gap-3">
           <select
+            aria-label="Filter departments by status"
             value={statusFilter}
             onChange={(event) => {
               setStatusFilter(event.target.value);
@@ -736,6 +739,12 @@ function Departments() {
             <option>Inactive</option>
           </select>
 
+          {(search || statusFilter !== "All Statuses") && (
+            <button type="button" className="text-sm font-semibold text-indigo-700"
+              onClick={() => { setSearch(""); setStatusFilter("All Statuses"); setCurrentPage(1); }}>
+              Clear department filters
+            </button>
+          )}
           <span className="text-sm text-slate-500">
             {filteredDepartments.length} departments
           </span>
