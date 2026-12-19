@@ -1,3 +1,4 @@
+import { matchesDirectorySearch } from "../utils/directorySearch.js";
 
 import { useEffect, useMemo, useState } from "react";
 import { fetchEmployees, fetchDepartments, createEmployee, updateEmployee, deactivateEmployee } from "../services/workforceApi.js";
@@ -287,13 +288,9 @@ function Employees() {
   }, []);
 
   const filteredEmployees = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
     return employees.filter((employee) => {
       const matchesSearch =
-        !query ||
-        [employee.name, employee.email, employee.designation]
-          .some((value) => value.toLowerCase().includes(query));
+        matchesDirectorySearch(search, [employee.name, employee.email, employee.designation]);
 
       const matchesDepartment =
         departmentFilter === "All Departments" ||

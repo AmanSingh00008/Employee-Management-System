@@ -1,3 +1,4 @@
+import { matchesDirectorySearch } from "../utils/directorySearch.js";
 
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -383,14 +384,9 @@ function Departments() {
   }, [user?.role]);
 
   const filteredDepartments = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
     return departments.filter((department) => {
       const matchesSearch =
-        !query ||
-        [department.name, department.code, department.head || ""].some(
-          (value) => value.toLowerCase().includes(query)
-        );
+        matchesDirectorySearch(search, [department.name, department.code, department.head]);
 
       const matchesStatus =
         statusFilter === "All Statuses" ||
