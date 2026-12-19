@@ -571,12 +571,12 @@ function Employees() {
                 </tr>
               ))}
 
-              {visibleEmployees.length === 0 && (
+              {!loading && !loadError && visibleEmployees.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-6 py-16 text-center">
                     <Users size={30} className="mx-auto text-slate-300" />
-                    <p className="mt-3 font-semibold text-slate-700">No employees found</p>
-                    <p className="mt-1 text-sm text-slate-500">Try another search or change the filters.</p>
+                    <p className="mt-3 font-semibold text-slate-700">{employees.length ? "No matching employees" : "No employees to display"}</p>
+                    <p className="mt-1 text-sm text-slate-500">{employees.length ? "Try another search or change the filters." : "No employee records were returned."}</p>
                   </td>
                 </tr>
               )}

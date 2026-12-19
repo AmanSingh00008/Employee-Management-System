@@ -696,14 +696,14 @@ function Departments() {
         })}
       </section>
 
-      {visibleDepartments.length === 0 && (
+      {!loading && !loadError && visibleDepartments.length === 0 && (
         <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
           <Building2 size={32} className="mx-auto text-slate-300" />
           <p className="mt-3 font-semibold text-slate-800">
-            No departments found
+            {departments.length ? "No matching departments" : "No departments to display"}
           </p>
           <p className="mt-1 text-sm text-slate-500">
-            Try a different search or status filter.
+            {departments.length ? "Try a different search or status filter." : "No department records were returned."}
           </p>
         </div>
       )}
