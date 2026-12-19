@@ -118,7 +118,9 @@ export default function Reports() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="font-semibold">Asset Distribution</h2>
-          <div style={{ width: "100%", height: 260 }}>
+          {!loading && assets.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-500">No asset records to chart.</p>
+          ) : <div style={{ width: "100%", height: 260 }}>
             <ResponsiveContainer>
               <PieChart>
                 <Pie data={assetSummary} dataKey="value" nameKey="name" innerRadius={48} outerRadius={86} paddingAngle={4}>
@@ -129,12 +131,15 @@ export default function Reports() {
                 <Tooltip />
               </PieChart>
             </ResponsiveContainer>
-          </div>
+          </div>}
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
           <h2 className="font-semibold">Monthly Attendance</h2>
-          <div style={{ width: "100%", height: 260 }}>
+          <p className="mt-2 text-xs text-slate-500">Present, absent and late records for up to six months.</p>
+          {!loading && monthly.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-500">No present, absent or late records to chart.</p>
+          ) : <div style={{ width: "100%", height: 260 }}>
             <ResponsiveContainer>
               <LineChart data={monthly}>
                 <CartesianGrid strokeDasharray="3 3" />
@@ -147,7 +152,7 @@ export default function Reports() {
                 <Line type="monotone" dataKey="late" stroke="#f59e0b" />
               </LineChart>
             </ResponsiveContainer>
-          </div>
+          </div>}
         </section>
       </div>
     </div>
