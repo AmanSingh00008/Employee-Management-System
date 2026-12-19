@@ -23,36 +23,30 @@ export default function Reports() {
   const [leaves, setLeaves] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [assets, setAssets] = useState([]);
-  const [error, setError] = useState("");
+  const [unavailable, setUnavailable] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
-      try {
-        const [emps, lvs, atd, asts] = await Promise.all([
-          fetchEmployees(),
-          fetchLeaveRequests(),
-          fetchAttendanceRecords(),
-          fetchAssets(),
-        ]);
-        if (!cancelled) {
-          setEmployees(emps);
-          setLeaves(lvs);
-          setAttendance(atd);
-          setAssets(asts);
-        }
-      } catch (requestError) {
-        if (!cancelled) {
-          setError(
-            requestError.response?.data?.message ||
-              "Could not load report data from the server."
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      const sources = [
+        ["employees", fetchEmployees, setEmployees],
+        ["leave", fetchLeaveRequests, setLeaves],
+        ["attendance", fetchAttendanceRecords, setAttendance],
+        ["assets", fetchAssets, setAssets],
+      ];
+      const results = await Promise.allSettled(sources.map(([, fetchRows]) =>
+        Promise.resolve().then(() => fetchRows())));
+      if (cancelled) return;
+      const failed = [];
+      results.forEach((result, index) => {
+        const [label, , setRows] = sources[index];
+        if (result.status === "fulfilled" && Array.isArray(result.value)) setRows(result.value);
+        else failed.push(label);
+      });
+      setUnavailable(failed);
+      setLoading(false);
     })();
 
     return () => {
@@ -99,9 +93,9 @@ export default function Reports() {
         </div>
       </div>
 
-      {error && (
+      {unavailable.length > 0 && (
         <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {error}
+          Could not load: {unavailable.join(", ")}. Other report data is shown when available.
         </p>
       )}
       <p className="text-sm text-slate-500">This view summarizes the records returned by the API. It is not an organization-wide audit.</p>
@@ -110,15 +104,17 @@ export default function Reports() {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard title="Total Employees" value={totalEmployees} subtitle="Employees in the loaded data" />
-        <StatCard title="Attendance Records" value={attendance.length} subtitle="Attendance entries in the loaded data" />
-        <StatCard title="Leave Requests" value={totalLeaves} subtitle="Leave requests in the loaded data" />
+        <StatCard title="Total Employees" value={loading || unavailable.includes("employees") ? "—" : totalEmployees} subtitle="Employees in the loaded data" />
+        <StatCard title="Attendance Records" value={loading || unavailable.includes("attendance") ? "—" : attendance.length} subtitle="Attendance entries in the loaded data" />
+        <StatCard title="Leave Requests" value={loading || unavailable.includes("leave") ? "—" : totalLeaves} subtitle="Leave requests in the loaded data" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="font-semibold">Asset Distribution</h2>
-          {!loading && assets.length === 0 ? (
+          {unavailable.includes("assets") ? (
+            <p className="mt-3 text-sm text-slate-500">Asset data is unavailable.</p>
+          ) : !loading && assets.length === 0 ? (
             <p className="mt-3 text-sm text-slate-500">No asset records to chart.</p>
           ) : <div style={{ width: "100%", height: 260 }}>
             <ResponsiveContainer>
@@ -137,7 +133,9 @@ export default function Reports() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
           <h2 className="font-semibold">Monthly Attendance</h2>
           <p className="mt-2 text-xs text-slate-500">Present, absent and late records for up to six months.</p>
-          {!loading && monthly.length === 0 ? (
+          {unavailable.includes("attendance") ? (
+            <p className="mt-3 text-sm text-slate-500">Attendance data is unavailable.</p>
+          ) : !loading && monthly.length === 0 ? (
             <p className="mt-3 text-sm text-slate-500">No present, absent or late records to chart.</p>
           ) : <div style={{ width: "100%", height: 260 }}>
             <ResponsiveContainer>
