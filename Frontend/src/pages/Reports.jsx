@@ -1,6 +1,6 @@
 
 import { useMemo, useState, useEffect } from "react";
-import { Users, CalendarDays, FileBarChart, FileBarChart as FileBar } from "lucide-react";
+import { FileBarChart as FileBar } from "lucide-react";
 import { Pie, PieChart, ResponsiveContainer, Tooltip, Cell, LineChart, Line, CartesianGrid, XAxis, YAxis, Legend } from "recharts";
 import { fetchEmployees, fetchLeaveRequests, fetchAttendanceRecords, fetchAssets } from "../services/workforceApi.js";
 
@@ -132,14 +132,15 @@ export default function Reports() {
           {error}
         </p>
       )}
+      <p className="text-sm text-slate-500">This view summarizes the records returned by the API. It is not an organization-wide audit.</p>
       {loading && (
         <p role="status" className="text-sm text-slate-500">Loading report data…</p>
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard title="Total Employees" value={totalEmployees} subtitle="Employees in the org" />
-        <StatCard title="Attendance Records" value={attendance.length} subtitle="Attendance entries" />
-        <StatCard title="Leave Requests" value={totalLeaves} subtitle="Leave requests" />
+        <StatCard title="Total Employees" value={totalEmployees} subtitle="Employees in the loaded data" />
+        <StatCard title="Attendance Records" value={attendance.length} subtitle="Attendance entries in the loaded data" />
+        <StatCard title="Leave Requests" value={totalLeaves} subtitle="Leave requests in the loaded data" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
