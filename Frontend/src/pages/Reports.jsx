@@ -4,6 +4,8 @@ import { FileBarChart as FileBar } from "lucide-react";
 import { Pie, PieChart, ResponsiveContainer, Tooltip, Cell, LineChart, Line, CartesianGrid, XAxis, YAxis, Legend } from "recharts";
 import { fetchEmployees, fetchLeaveRequests, fetchAttendanceRecords, fetchAssets } from "../services/workforceApi.js";
 
+import { buildMonthlyAttendance } from "../utils/reportData.js";
+
 function StatCard({ title, value, subtitle }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -83,37 +85,7 @@ export default function Reports() {
     ];
   }, [assets]);
 
-  const monthly = useMemo(() => {
-    const byMonth = new Map();
-
-    attendance.forEach((record) => {
-      const date = new Date(record.date);
-      if (Number.isNaN(date.getTime())) return;
-
-      const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-      if (!byMonth.has(key)) {
-        byMonth.set(key, {
-          month: date.toLocaleDateString("en", {
-            month: "short",
-            timeZone: "UTC",
-          }),
-          present: 0,
-          absent: 0,
-          late: 0,
-        });
-      }
-
-      const month = byMonth.get(key);
-      if (record.status === "present") month.present += 1;
-      if (record.status === "absent") month.absent += 1;
-      if (record.status === "late") month.late += 1;
-    });
-
-    return [...byMonth.entries()]
-      .sort(([left], [right]) => left.localeCompare(right))
-      .slice(-6)
-      .map(([, data]) => data);
-  }, [attendance]);
+  const monthly = useMemo(() => buildMonthlyAttendance(attendance), [attendance]);
 
   return (
     <div className="min-h-screen space-y-6 bg-slate-50 p-4 sm:p-6 lg:p-8">
