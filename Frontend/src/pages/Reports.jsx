@@ -25,6 +25,8 @@ export default function Reports() {
   const [assets, setAssets] = useState([]);
   const [unavailable, setUnavailable] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refresh, setRefresh] = useState(0);
+  const [checkedAt, setCheckedAt] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,16 +45,17 @@ export default function Reports() {
       results.forEach((result, index) => {
         const [label, , setRows] = sources[index];
         if (result.status === "fulfilled" && Array.isArray(result.value)) setRows(result.value);
-        else failed.push(label);
+        else { failed.push(label); setRows([]); }
       });
       setUnavailable(failed);
+      setCheckedAt(new Date());
       setLoading(false);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refresh]);
 
   const totalEmployees = employees.length;
   const totalLeaves = leaves.length;
@@ -71,7 +74,11 @@ export default function Reports() {
           </div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Reports & Analytics</h1>
         </div>
+        <button type="button" disabled={loading} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50" onClick={() => {
+          setLoading(true); setUnavailable([]); setRefresh(value => value + 1);
+        }}>{loading ? "Refreshing…" : "Refresh reports"}</button>
       </div>
+      {checkedAt && !loading && <p className="text-xs text-slate-500">Last checked: <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString()}</time></p>}
 
       {unavailable.length > 0 && (
         <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
