@@ -12,3 +12,9 @@ test("ignores absent fields and matches everything for a blank search", () => {
   assert.equal(matchesDirectorySearch("missing", [undefined, null]), false);
   assert.equal(matchesDirectorySearch(" ", []), true);
 });
+
+test("matches canonically equivalent Unicode spellings and full-width characters", () => {
+  assert.equal(matchesDirectorySearch("Cafe\u0301 研", ["Café", "研究"]), true);
+  assert.equal(matchesDirectorySearch("ＤＥＳＩＧＮ", ["Design"]), true);
+  assert.equal(matchesDirectorySearch("cafe", ["Café"]), false);
+});
