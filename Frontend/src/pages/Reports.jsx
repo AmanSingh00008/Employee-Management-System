@@ -99,7 +99,7 @@ export default function Reports() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="font-semibold">Asset Distribution</h2>
-          {unavailable.includes("assets") ? (
+          {loading ? <p className="mt-3 text-sm text-slate-500">Loading asset data…</p> : unavailable.includes("assets") ? (
             <p className="mt-3 text-sm text-slate-500">Asset data is unavailable.</p>
           ) : !loading && assets.length === 0 ? (
             <p className="mt-3 text-sm text-slate-500">No asset records to chart.</p>
@@ -125,7 +125,7 @@ export default function Reports() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
           <h2 className="font-semibold">Monthly Attendance</h2>
           <p className="mt-2 text-xs text-slate-500">Present, absent and late records for up to six months.</p>
-          {unavailable.includes("attendance") ? (
+          {loading ? <p className="mt-3 text-sm text-slate-500">Loading attendance data…</p> : unavailable.includes("attendance") ? (
             <p className="mt-3 text-sm text-slate-500">Attendance data is unavailable.</p>
           ) : !loading && monthly.length === 0 ? (
             <p className="mt-3 text-sm text-slate-500">No present, absent or late records to chart.</p>
@@ -143,6 +143,15 @@ export default function Reports() {
               </LineChart>
             </ResponsiveContainer>
           </div>}
+          {!loading && !unavailable.includes("attendance") && monthly.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">Monthly attendance record counts</caption>
+                <thead><tr><th scope="col">Month</th><th scope="col">Present</th><th scope="col">Absent</th><th scope="col">Late</th></tr></thead>
+                <tbody>{monthly.map(row => <tr className="border-t border-slate-100" key={row.month}><th scope="row">{row.month}</th><td>{row.present}</td><td>{row.absent}</td><td>{row.late}</td></tr>)}</tbody>
+              </table>
+            </div>
+          )}
         </section>
       </div>
     </div>
