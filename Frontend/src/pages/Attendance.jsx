@@ -1,4 +1,5 @@
 
+import { matchesDirectorySearch } from "../utils/directorySearch.js";
 import { makeCsv } from "../utils/csv.js";
 import { useEffect, useMemo, useState } from "react";
 import { fetchAttendanceRecords, createAttendance, updateAttendance, fetchEmployees } from "../services/workforceApi.js";
@@ -463,12 +464,8 @@ export default function Attendance() {
   );
 
   const filteredRecords = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
     return dateRecords.filter((record) => {
-      const matchesSearch =
-        record.employee.toLowerCase().includes(query) ||
-        record.department.toLowerCase().includes(query);
+      const matchesSearch = matchesDirectorySearch(search, [record.employee, record.department, record.status]);
 
       const matchesStatus =
         statusFilter === "All" || record.status === statusFilter;
