@@ -1,4 +1,5 @@
 
+import { makeCsv } from "../utils/csv.js";
 import { useEffect, useMemo, useState } from "react";
 import { fetchAttendanceRecords, createAttendance, updateAttendance, fetchEmployees } from "../services/workforceApi.js";
 import { mapAttendanceRecord } from "../utils/workforceMappers.js";
@@ -578,12 +579,7 @@ export default function Attendance() {
       record.notes,
     ]);
 
-    const escapeCSV = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
-
-    const csv = [headers, ...rows]
-      .map((row) => row.map(escapeCSV).join(","))
-      .join("\n");
+    const csv = makeCsv([headers, ...rows]);
 
     const blob = new Blob(["\uFEFF" + csv], {
       type: "text/csv;charset=utf-8;",
@@ -594,7 +590,7 @@ export default function Attendance() {
     link.href = url;
     link.download = `attendance-${selectedDate}.csv`;
     link.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (

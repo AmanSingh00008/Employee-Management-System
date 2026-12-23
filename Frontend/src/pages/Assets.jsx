@@ -1,4 +1,5 @@
 
+import { makeCsv } from "../utils/csv.js";
 import { useEffect, useMemo, useState } from "react";
 import { fetchAssets, createAsset, updateAsset } from "../services/workforceApi.js";
 import { mapAsset } from "../utils/workforceMappers.js";
@@ -638,12 +639,7 @@ export default function Assets() {
       asset.notes,
     ]);
 
-    const escapeCSV = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
-
-    const csv = [headers, ...rows]
-      .map((row) => row.map(escapeCSV).join(","))
-      .join("\n");
+    const csv = makeCsv([headers, ...rows]);
 
     const blob = new Blob(["\uFEFF" + csv], {
       type: "text/csv;charset=utf-8;",
@@ -654,7 +650,7 @@ export default function Assets() {
     link.href = url;
     link.download = "workforcehub-assets.csv";
     link.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
