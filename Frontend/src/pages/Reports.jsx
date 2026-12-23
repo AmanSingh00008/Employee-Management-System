@@ -4,7 +4,7 @@ import { FileBarChart as FileBar } from "lucide-react";
 import { Pie, PieChart, ResponsiveContainer, Tooltip, Cell, LineChart, Line, CartesianGrid, XAxis, YAxis, Legend } from "recharts";
 import { fetchEmployees, fetchLeaveRequests, fetchAttendanceRecords, fetchAssets } from "../services/workforceApi.js";
 
-import { buildMonthlyAttendance } from "../utils/reportData.js";
+import { buildMonthlyAttendance, buildAssetDistribution } from "../utils/reportData.js";
 
 function StatCard({ title, value, subtitle }) {
   return (
@@ -57,27 +57,7 @@ export default function Reports() {
   const totalEmployees = employees.length;
   const totalLeaves = leaves.length;
 
-  const assetSummary = useMemo(() => {
-    if (!assets || assets.length === 0) return [
-      { name: "Assigned", value: 0, color: "#4f46e5" },
-      { name: "Available", value: 0, color: "#10b981" },
-      { name: "Maintenance", value: 0, color: "#f59e0b" },
-      { name: "Retired", value: 0, color: "#94a3b8" },
-    ];
-
-    const byStatus = assets.reduce((acc, a) => {
-      const s = (a.status || "").toLowerCase();
-      acc[s] = (acc[s] || 0) + 1;
-      return acc;
-    }, {});
-
-    return [
-      { name: "Assigned", value: byStatus.assigned || 0, color: "#4f46e5" },
-      { name: "Available", value: byStatus.available || 0, color: "#10b981" },
-      { name: "Maintenance", value: byStatus.maintenance || 0, color: "#f59e0b" },
-      { name: "Retired", value: byStatus.retired || 0, color: "#94a3b8" },
-    ];
-  }, [assets]);
+  const assetSummary = useMemo(() => buildAssetDistribution(assets), [assets]);
 
   const monthly = useMemo(() => buildMonthlyAttendance(attendance), [attendance]);
 

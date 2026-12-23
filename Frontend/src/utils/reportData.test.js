@@ -22,3 +22,12 @@ test("retains the newest six months with relevant records", () => {
   assert.equal(buildMonthlyAttendance(records).length, 6);
   assert.equal(buildMonthlyAttendance(records)[0].month, "Feb 2025");
 });
+
+test("asset distribution counts lost and unrecognized assets without hiding them", async () => {
+  const { buildAssetDistribution } = await import("./reportData.js");
+  const entries = buildAssetDistribution([{ status: "Assigned" }, { status: "lost" }, { status: "__proto__" }, {}, { status: "available" }]);
+  assert.equal(entries.reduce((sum, item) => sum + item.value, 0), 5);
+  assert.equal(entries.find(item => item.name === "Lost").value, 1);
+  assert.equal(entries.find(item => item.name === "Other / unknown").value, 2);
+  assert.equal(buildAssetDistribution([]).reduce((sum, item) => sum + item.value, 0), 0);
+});

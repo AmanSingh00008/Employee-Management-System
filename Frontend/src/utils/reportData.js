@@ -15,3 +15,22 @@ export function buildMonthlyAttendance(records) {
   return [...byMonth].sort(([left], [right]) => left.localeCompare(right))
     .slice(-6).map(([, totals]) => totals);
 }
+
+const assetStatuses = [
+  ["assigned", "Assigned", "#4f46e5"],
+  ["available", "Available", "#10b981"],
+  ["maintenance", "Maintenance", "#f59e0b"],
+  ["retired", "Retired", "#94a3b8"],
+  ["lost", "Lost", "#ef4444"],
+  ["unknown", "Other / unknown", "#64748b"],
+];
+
+export function buildAssetDistribution(assets) {
+  const counts = new Map(assetStatuses.map(([status]) => [status, 0]));
+  for (const asset of assets) {
+    const status = String(asset?.status ?? "").trim().toLowerCase();
+    const key = counts.has(status) ? status : "unknown";
+    counts.set(key, counts.get(key) + 1);
+  }
+  return assetStatuses.map(([status, name, color]) => ({ name, color, value: counts.get(status) }));
+}
