@@ -1,4 +1,5 @@
 
+import { matchesDirectorySearch } from "../utils/directorySearch.js";
 import { makeCsv } from "../utils/csv.js";
 import { useEffect, useMemo, useState } from "react";
 import { fetchAssets, createAsset, updateAsset } from "../services/workforceApi.js";
@@ -517,14 +518,10 @@ export default function Assets() {
   );
 
   const filteredAssets = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
     return assets.filter((asset) => {
-      const matchesSearch =
-        asset.name.toLowerCase().includes(query) ||
-        asset.assetTag.toLowerCase().includes(query) ||
-        asset.assignedTo.toLowerCase().includes(query) ||
-        asset.serialNumber.toLowerCase().includes(query);
+      const matchesSearch = matchesDirectorySearch(search, [
+        asset.name, asset.assetTag, asset.assignedTo, asset.serialNumber, asset.category,
+      ]);
 
       const matchesStatus =
         statusFilter === "All" || asset.status === statusFilter;
