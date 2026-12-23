@@ -99,15 +99,20 @@ export default function Reports() {
           ) : <div style={{ width: "100%", height: 260 }}>
             <ResponsiveContainer>
               <PieChart>
-                <Pie data={assetSummary} dataKey="value" nameKey="name" innerRadius={48} outerRadius={86} paddingAngle={4}>
-                  {assetSummary.map((entry, index) => (
-                    <Cell key={index} fill={entry.color} />
+                <Pie data={assetSummary.filter(entry => entry.value > 0)} dataKey="value" nameKey="name" innerRadius={48} outerRadius={86} paddingAngle={4}>
+                  {assetSummary.filter(entry => entry.value > 0).map((entry) => (
+                    <Cell key={entry.name} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip />
               </PieChart>
             </ResponsiveContainer>
           </div>}
+          {!loading && !unavailable.includes("assets") && assets.length > 0 && (
+            <dl className="grid grid-cols-2 gap-2 text-sm">
+              {assetSummary.map(entry => <div key={entry.name} className="rounded-lg bg-slate-50 p-2"><dt>{entry.name}</dt><dd className="font-semibold">{entry.value}</dd></div>)}
+            </dl>
+          )}
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
