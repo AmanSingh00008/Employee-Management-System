@@ -1,4 +1,5 @@
 
+import { matchesDirectorySearch } from "../utils/directorySearch.js";
 import { useEffect, useMemo, useState } from "react";
 import { fetchLeaveRequests, fetchLeaveTypes, createLeaveRequest, reviewLeaveRequest } from "../services/workforceApi.js";
 import { mapLeaveRequest } from "../utils/workforceMappers.js";
@@ -405,13 +406,8 @@ export default function Leaves() {
   );
 
   const filteredLeaves = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
     return leaves.filter((leave) => {
-      const matchesSearch =
-        leave.employee.toLowerCase().includes(query) ||
-        leave.department.toLowerCase().includes(query) ||
-        leave.type.toLowerCase().includes(query);
+      const matchesSearch = matchesDirectorySearch(search, [leave.employee, leave.department, leave.type, leave.status]);
 
       const matchesStatus =
         statusFilter === "All" || leave.status === statusFilter;
