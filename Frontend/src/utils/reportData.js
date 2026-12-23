@@ -6,6 +6,9 @@ export function buildMonthlyAttendance(records) {
   for (const record of records) {
     if (!record?.date || !chartStatuses.has(record.status)) continue;
     const date = new Date(record.date);
+    // Date-only API values must round-trip (Date parses some impossible days by rolling into the next month).
+    if (typeof record.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date) &&
+        (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== record.date)) continue;
     if (Number.isNaN(date.getTime())) continue;
     const key = date.toISOString().slice(0, 7);
     const totals = byMonth.get(key) ?? { month: monthLabel.format(date), present: 0, absent: 0, late: 0 };

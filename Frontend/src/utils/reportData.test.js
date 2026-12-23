@@ -31,3 +31,7 @@ test("asset distribution counts lost and unrecognized assets without hiding them
   assert.equal(entries.find(item => item.name === "Other / unknown").value, 2);
   assert.equal(buildAssetDistribution([]).reduce((sum, item) => sum + item.value, 0), 0);
 });
+
+test("does not roll impossible calendar dates into valid month buckets", () => {
+  assert.deepEqual(buildMonthlyAttendance([{date:"2025-02-30",status:"present"},{date:"2024-02-29",status:"late"},{date:"2025-13-01",status:"absent"}]), [{month:"Feb 2024",present:0,absent:0,late:1}]);
+});
