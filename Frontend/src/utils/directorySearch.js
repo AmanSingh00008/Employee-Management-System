@@ -7,3 +7,7 @@ export function matchesDirectorySearch(query, fields) {
   const values = fields.filter((value) => typeof value === "string").map(normalizeSearchText);
   return terms.every((term) => values.some((value) => value.includes(term)));
 }
+
+export function matchesDirectoryFilter(value, selected, all = "All") {
+  return selected === all || value === selected;
+}

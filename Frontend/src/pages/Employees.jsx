@@ -1,4 +1,4 @@
-import { matchesDirectorySearch } from "../utils/directorySearch.js";
+import { matchesDirectorySearch, matchesDirectoryFilter } from "../utils/directorySearch.js";
 
 import { useEffect, useMemo, useState } from "react";
 import { fetchEmployees, fetchDepartments, createEmployee, updateEmployee, deactivateEmployee } from "../services/workforceApi.js";
@@ -243,6 +243,7 @@ function Employees() {
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All Departments");
+  const [typeFilter, setTypeFilter] = useState("All Types");
   const [statusFilter, setStatusFilter] = useState("All Statuses");
   const [currentPage, setCurrentPage] = useState(1);
   const [modalEmployee, setModalEmployee] = useState(null);
@@ -300,9 +301,9 @@ function Employees() {
         statusFilter === "All Statuses" ||
         employee.status === statusFilter;
 
-      return matchesSearch && matchesDepartment && matchesStatus;
+      return matchesSearch && matchesDepartment && matchesStatus && matchesDirectoryFilter(employee.type, typeFilter, 'All Types');
     });
-  }, [employees, search, departmentFilter, statusFilter]);
+  }, [employees, search, departmentFilter, statusFilter, typeFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -485,7 +486,7 @@ function Employees() {
             <SlidersHorizontal size={20} className="text-slate-400" />
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_200px_170px]">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(200px,1fr)_160px_140px_140px]">
             <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 focus-within:border-indigo-500">
               <Search size={18} className="shrink-0 text-slate-400" />
               <input
@@ -503,6 +504,9 @@ function Employees() {
               {departments.map((department) => <option key={department._id}>{department.name}</option>)}
             </select>
 
+            <select aria-label="Filter employees by employment type" value={typeFilter} onChange={event => { setTypeFilter(event.target.value); setCurrentPage(1); }} className={selectClass}>
+              {["All Types", "Full-time", "Part-time", "Contract", "Intern"].map(type => <option key={type}>{type}</option>)}
+            </select>
             <select aria-label="Filter employees by status" value={statusFilter} onChange={(event) => updateStatus(event.target.value)} className={selectClass}>
               <option>All Statuses</option>
               <option>Active</option>
@@ -510,9 +514,9 @@ function Employees() {
               <option>Inactive</option>
             </select>
           </div>
-          {(search || departmentFilter !== "All Departments" || statusFilter !== "All Statuses") && (
+          {(search || departmentFilter !== "All Departments" || statusFilter !== "All Statuses" || typeFilter !== "All Types") && (
             <button type="button" className="mt-3 text-sm font-semibold text-indigo-700"
-              onClick={() => { updateSearch(""); updateDepartment("All Departments"); updateStatus("All Statuses"); }}>
+              onClick={() => { updateSearch(""); updateDepartment("All Departments"); updateStatus("All Statuses"); setTypeFilter("All Types"); }}>
               Clear employee filters
             </button>
           )}
