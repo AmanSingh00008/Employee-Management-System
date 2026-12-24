@@ -1,5 +1,5 @@
 
-import { matchesDirectorySearch } from "../utils/directorySearch.js";
+import { matchesDirectorySearch, matchesDirectoryFilter } from "../utils/directorySearch.js";
 import { makeCsv } from "../utils/csv.js";
 import { useEffect, useMemo, useState } from "react";
 import { fetchAssets, createAsset, updateAsset } from "../services/workforceApi.js";
@@ -469,6 +469,7 @@ export default function Assets() {
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [conditionFilter, setConditionFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
@@ -529,9 +530,9 @@ export default function Assets() {
       const matchesCategory =
         categoryFilter === "All" || asset.category === categoryFilter;
 
-      return matchesSearch && matchesStatus && matchesCategory;
+      return matchesSearch && matchesStatus && matchesCategory && matchesDirectoryFilter(asset.condition, conditionFilter);
     });
-  }, [assets, search, statusFilter, categoryFilter]);
+  }, [assets, search, statusFilter, categoryFilter, conditionFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredAssets.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -786,6 +787,9 @@ export default function Assets() {
                   ))}
                 </select>
 
+                <select aria-label="Filter assets by condition" value={conditionFilter} onChange={event => changeFilter(setConditionFilter,event.target.value)} className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 sm:w-40">
+                  <option value="All">All conditions</option>{[...new Set(assets.map(asset => asset.condition).filter(Boolean))].sort().map(condition => <option key={condition}>{condition}</option>)}
+                </select>
                 <select
                   value={statusFilter}
                   onChange={(event) =>

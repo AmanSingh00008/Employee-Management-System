@@ -7,3 +7,9 @@ test('optional exact directory filters do not merge distinct types',()=>{
   assert.equal(matchesDirectoryFilter(undefined,'All Types','All Types'),true);
   assert.equal(matchesDirectoryFilter(undefined,'Intern','All Types'),false);
 });
+
+test('asset condition filter includes exact expected condition',()=>{
+  assert.equal(matchesDirectoryFilter('Needs Repair','Needs Repair'),true);
+  assert.equal(matchesDirectoryFilter('Good','Needs Repair'),false);
+  assert.equal(matchesDirectoryFilter('Good','All'),true);
+});
