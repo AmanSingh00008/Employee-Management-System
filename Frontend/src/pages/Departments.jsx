@@ -1,3 +1,4 @@
+import { matchesHeadFilter } from "../utils/department-head-filter.mjs";
 import { matchesDirectorySearch } from "../utils/directorySearch.js";
 
 import { useEffect, useMemo, useState } from "react";
@@ -344,6 +345,7 @@ function Departments() {
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Statuses");
+  const [headFilter, setHeadFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [modalDepartment, setModalDepartment] = useState(null);
   const [viewDepartment, setViewDepartment] = useState(null);
@@ -392,9 +394,9 @@ function Departments() {
         statusFilter === "All Statuses" ||
         department.status === statusFilter;
 
-      return matchesSearch && matchesStatus;
+      return matchesSearch && matchesStatus && matchesHeadFilter(department, headFilter);
     });
-  }, [departments, search, statusFilter]);
+  }, [departments, search, statusFilter, headFilter]);
 
   const totalPages = Math.max(
     1,
@@ -739,9 +741,10 @@ function Departments() {
             <option>Inactive</option>
           </select>
 
-          {(search || statusFilter !== "All Statuses") && (
+          <select aria-label="Filter head assignment" value={headFilter} onChange={event => { setHeadFilter(event.target.value); setCurrentPage(1); }} className={inputClass}><option value="">All head assignments</option><option value="assigned">Head assigned</option><option value="unassigned">No head assigned</option></select>
+          {(search || headFilter || statusFilter !== "All Statuses") && (
             <button type="button" className="text-sm font-semibold text-indigo-700"
-              onClick={() => { setSearch(""); setStatusFilter("All Statuses"); setCurrentPage(1); }}>
+              onClick={() => { setSearch(""); setStatusFilter("All Statuses"); setHeadFilter(""); setCurrentPage(1); }}>
               Clear department filters
             </button>
           )}
