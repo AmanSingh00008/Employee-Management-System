@@ -1,4 +1,5 @@
 
+import { attendanceDepartments } from "../utils/attendance-departments.mjs";
 import { matchesDirectorySearch } from "../utils/directorySearch.js";
 import { makeCsv } from "../utils/csv.js";
 import { useEffect, useMemo, useState } from "react";
@@ -24,15 +25,6 @@ import {
 
 const today = new Date().toLocaleDateString("en-CA");
 
-const departments = [
-  "Engineering",
-  "Marketing",
-  "Sales",
-  "Human Resources",
-  "Finance",
-  "Design",
-  "Operations",
-];
 
 const statuses = ["Present", "Absent", "Late", "On Leave"];
 
@@ -452,6 +444,9 @@ export default function Attendance() {
     [records, selectedDate]
   );
 
+  const departments = useMemo(() => attendanceDepartments(records), [records]);
+  const activeDepartment = departments.includes(departmentFilter) ? departmentFilter : "All";
+
   const summary = useMemo(
     () => ({
       total: dateRecords.length,
@@ -471,12 +466,12 @@ export default function Attendance() {
         statusFilter === "All" || record.status === statusFilter;
 
       const matchesDepartment =
-        departmentFilter === "All" ||
-        record.department === departmentFilter;
+        activeDepartment === "All" ||
+        record.department === activeDepartment;
 
       return matchesSearch && matchesStatus && matchesDepartment;
     });
-  }, [dateRecords, search, statusFilter, departmentFilter]);
+  }, [dateRecords, search, statusFilter, activeDepartment]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -778,7 +773,7 @@ export default function Attendance() {
                 </div>
 
                 <select
-                  value={departmentFilter}
+                  value={activeDepartment}
                   onChange={(event) =>
                     changeFilter(setDepartmentFilter, event.target.value)
                   }
