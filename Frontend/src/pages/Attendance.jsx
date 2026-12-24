@@ -1,4 +1,5 @@
 
+import { matchesClockFilter } from "../utils/attendance-clock-filter.mjs";
 import { attendanceDepartments } from "../utils/attendance-departments.mjs";
 import { matchesDirectorySearch } from "../utils/directorySearch.js";
 import { makeCsv } from "../utils/csv.js";
@@ -396,6 +397,7 @@ export default function Attendance() {
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [clockFilter, setClockFilter] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All");
   const [selectedDate, setSelectedDate] = useState(today);
   const [currentPage, setCurrentPage] = useState(1);
@@ -469,9 +471,9 @@ export default function Attendance() {
         activeDepartment === "All" ||
         record.department === activeDepartment;
 
-      return matchesSearch && matchesStatus && matchesDepartment;
+      return matchesSearch && matchesStatus && matchesDepartment && matchesClockFilter(record, clockFilter);
     });
-  }, [dateRecords, search, statusFilter, activeDepartment]);
+  }, [dateRecords, search, statusFilter, activeDepartment, clockFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -541,6 +543,7 @@ export default function Attendance() {
       setCurrentPage(1);
       setSearch("");
       setStatusFilter("All");
+      setClockFilter("");
       setDepartmentFilter("All");
       setShowModal(false);
       setEditingRecord(null);
@@ -785,6 +788,9 @@ export default function Attendance() {
                   ))}
                 </select>
 
+                <select aria-label="Filter by clock completeness" value={clockFilter} onChange={event => changeFilter(setClockFilter, event.target.value)} className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm">
+                  <option value="">All clock records</option><option value="incomplete">Missing clock times</option><option value="complete">Both times recorded</option>
+                </select>
                 <select
                   value={statusFilter}
                   onChange={(event) =>
