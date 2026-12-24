@@ -13,3 +13,9 @@ test('asset condition filter includes exact expected condition',()=>{
   assert.equal(matchesDirectoryFilter('Good','Needs Repair'),false);
   assert.equal(matchesDirectoryFilter('Good','All'),true);
 });
+
+test('leave department selection includes only the named department',()=>{
+  assert.equal(matchesDirectoryFilter('Engineering','Engineering'),true);
+  assert.equal(matchesDirectoryFilter('Engineering Support','Engineering'),false);
+  assert.equal(matchesDirectoryFilter('Engineering','All'),true);
+});

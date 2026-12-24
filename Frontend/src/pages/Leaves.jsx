@@ -1,5 +1,5 @@
 
-import { matchesDirectorySearch } from "../utils/directorySearch.js";
+import { matchesDirectorySearch, matchesDirectoryFilter } from "../utils/directorySearch.js";
 import { useEffect, useMemo, useState } from "react";
 import { fetchLeaveRequests, fetchLeaveTypes, createLeaveRequest, reviewLeaveRequest } from "../services/workforceApi.js";
 import { mapLeaveRequest } from "../utils/workforceMappers.js";
@@ -354,6 +354,7 @@ export default function Leaves() {
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [departmentFilter, setDepartmentFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
@@ -414,9 +415,9 @@ export default function Leaves() {
 
       const matchesType = typeFilter === "All" || leave.type === typeFilter;
 
-      return matchesSearch && matchesStatus && matchesType;
+      return matchesSearch && matchesStatus && matchesType && matchesDirectoryFilter(leave.department, departmentFilter);
     });
-  }, [leaves, search, statusFilter, typeFilter]);
+  }, [leaves, search, statusFilter, typeFilter, departmentFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLeaves.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -624,6 +625,9 @@ export default function Leaves() {
                   </select>
                 </div>
 
+                <select aria-label="Filter leave requests by department" value={departmentFilter} onChange={event => changeFilter(setDepartmentFilter,event.target.value)} className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 sm:w-44">
+                  <option value="All">All departments</option>{[...new Set(leaves.map(leave => leave.department).filter(Boolean))].sort().map(department => <option key={department}>{department}</option>)}
+                </select>
                 <select
                   value={typeFilter}
                   onChange={(event) =>
