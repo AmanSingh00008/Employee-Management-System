@@ -1,3 +1,4 @@
+import { loadedFilterOptions } from "../utils/loaded-filter-options.mjs";
 
 import { matchesDirectorySearch, matchesDirectoryFilter } from "../utils/directorySearch.js";
 import { makeCsv } from "../utils/csv.js";
@@ -782,9 +783,7 @@ export default function Assets() {
                   className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none focus:border-blue-500 sm:w-40"
                 >
                   <option value="All">All categories</option>
-                  {categories.map((category) => (
-                    <option key={category}>{category}</option>
-                  ))}
+                  {loadedFilterOptions(categories, assets, "category", categoryFilter).map(category => <option key={category}>{category}</option>)}
                 </select>
 
                 <select aria-label="Filter assets by condition" value={conditionFilter} onChange={event => changeFilter(setConditionFilter,event.target.value)} className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 sm:w-40">
@@ -798,9 +797,7 @@ export default function Assets() {
                   className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none focus:border-blue-500 sm:w-40"
                 >
                   <option value="All">All statuses</option>
-                  {statuses.map((status) => (
-                    <option key={status}>{status}</option>
-                  ))}
+                  {loadedFilterOptions(statuses, assets, "status", statusFilter).map(status => <option key={status}>{status}</option>)}
                 </select>
               </div>
             </div>
