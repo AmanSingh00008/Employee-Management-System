@@ -37,3 +37,14 @@ export function buildAssetDistribution(assets) {
   }
   return assetStatuses.map(([status, name, color]) => ({ name, color, value: counts.get(status) }));
 }
+
+export function buildLeaveDistribution(records) {
+  const entries = [["pending","Pending"],["approved","Approved"],["rejected","Rejected"],["cancelled","Cancelled"],["other","Other / unknown"]];
+  const counts = new Map(entries.map(([key]) => [key,0]));
+  for (const record of records) {
+    const key = String(record?.status ?? "").trim().toLowerCase();
+    const status = counts.has(key) ? key : "other";
+    counts.set(status, counts.get(status)+1);
+  }
+  return entries.map(([key,status]) => ({status,count:counts.get(key)}));
+}

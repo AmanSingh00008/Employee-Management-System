@@ -35,3 +35,11 @@ test("asset distribution counts lost and unrecognized assets without hiding them
 test("does not roll impossible calendar dates into valid month buckets", () => {
   assert.deepEqual(buildMonthlyAttendance([{date:"2025-02-30",status:"present"},{date:"2024-02-29",status:"late"},{date:"2025-13-01",status:"absent"}]), [{month:"Feb 2024",present:0,absent:0,late:1}]);
 });
+
+
+test("leave distribution accounts for every returned record, even unknown statuses", async () => {
+  const { buildLeaveDistribution } = await import("./reportData.js");
+  const entries = buildLeaveDistribution([{status:"pending"},{status:"Approved"},{status:" cancelled "},{status:"rejected"},{status:"new"},{}]);
+  assert.deepEqual(entries.map(x=>x.count),[1,1,1,1,2]);
+  assert.equal(buildLeaveDistribution([]).every(x=>x.count===0),true);
+});

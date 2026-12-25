@@ -4,7 +4,7 @@ import { FileBarChart as FileBar } from "lucide-react";
 import { Pie, PieChart, ResponsiveContainer, Tooltip, Cell, LineChart, Line, CartesianGrid, XAxis, YAxis, Legend } from "recharts";
 import { fetchEmployees, fetchLeaveRequests, fetchAttendanceRecords, fetchAssets } from "../services/workforceApi.js";
 
-import { buildMonthlyAttendance, buildAssetDistribution } from "../utils/reportData.js";
+import { buildMonthlyAttendance, buildAssetDistribution, buildLeaveDistribution } from "../utils/reportData.js";
 
 function StatCard({ title, value, subtitle }) {
   return (
@@ -62,6 +62,7 @@ export default function Reports() {
 
   const assetSummary = useMemo(() => buildAssetDistribution(assets), [assets]);
 
+  const leaveSummary = useMemo(() => buildLeaveDistribution(leaves), [leaves]);
   const monthly = useMemo(() => buildMonthlyAttendance(attendance), [attendance]);
 
   return (
@@ -96,6 +97,10 @@ export default function Reports() {
         <StatCard title="Leave Requests" value={loading || unavailable.includes("leave") ? "—" : totalLeaves} subtitle="Leave requests in the loaded data" />
       </div>
 
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="leave-status-heading">
+        <h2 id="leave-status-heading" className="font-semibold">Leave request status</h2>
+        {loading ? <p className="mt-3 text-sm text-slate-500">Loading leave data…</p> : unavailable.includes("leave") ? <p className="mt-3 text-sm text-slate-500">Leave data is unavailable.</p> : !leaves.length ? <p className="mt-3 text-sm text-slate-500">No leave requests returned.</p> : <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">{leaveSummary.map(({status,count}) => <div key={status} className="rounded-lg bg-slate-50 p-3"><dt className="text-sm text-slate-600">{status}</dt><dd className="text-xl font-semibold">{count}</dd></div>)}</dl>}
+      </section>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="font-semibold">Asset Distribution</h2>
