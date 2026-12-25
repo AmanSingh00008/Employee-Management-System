@@ -1,3 +1,4 @@
+import { overlapsLeaveWindow, validLeaveWindow } from "../utils/leave-window.mjs";
 
 import { matchesDirectorySearch, matchesDirectoryFilter } from "../utils/directorySearch.js";
 import { useEffect, useMemo, useState } from "react";
@@ -356,6 +357,8 @@ export default function Leaves() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [departmentFilter, setDepartmentFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
+  const [windowStart, setWindowStart] = useState("");
+  const [windowEnd, setWindowEnd] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
   const [selectedLeave, setSelectedLeave] = useState(null);
@@ -406,6 +409,7 @@ export default function Leaves() {
     [leaves]
   );
 
+  const invalidWindow = !validLeaveWindow(windowStart, windowEnd);
   const filteredLeaves = useMemo(() => {
     return leaves.filter((leave) => {
       const matchesSearch = matchesDirectorySearch(search, [leave.employee, leave.department, leave.type, leave.status]);
@@ -415,9 +419,9 @@ export default function Leaves() {
 
       const matchesType = typeFilter === "All" || leave.type === typeFilter;
 
-      return matchesSearch && matchesStatus && matchesType && matchesDirectoryFilter(leave.department, departmentFilter);
+      return matchesSearch && matchesStatus && matchesType && matchesDirectoryFilter(leave.department, departmentFilter) && overlapsLeaveWindow(leave, windowStart, windowEnd);
     });
-  }, [leaves, search, statusFilter, typeFilter, departmentFilter]);
+  }, [leaves, search, statusFilter, typeFilter, departmentFilter, windowStart, windowEnd]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLeaves.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -644,6 +648,12 @@ export default function Leaves() {
             </div>
           </div>
 
+          <div className="flex flex-wrap items-end gap-3 px-6 pb-4">
+            <label className="text-sm">Leave overlaps from<input type="date" value={windowStart} onChange={event => changeFilter(setWindowStart,event.target.value)} className="block rounded-xl border border-gray-200 px-3 py-2" /></label>
+            <label className="text-sm">Through<input type="date" value={windowEnd} onChange={event => changeFilter(setWindowEnd,event.target.value)} className="block rounded-xl border border-gray-200 px-3 py-2" /></label>
+            {(windowStart || windowEnd) && <button type="button" onClick={() => { setWindowStart(""); setWindowEnd(""); setCurrentPage(1); }} className="text-sm font-semibold text-blue-700">Clear date range</button>}
+            {invalidWindow && <p role="alert" className="text-sm text-rose-700">Choose a valid range (start must not follow end).</p>}
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left">
               <thead className="bg-gray-50">
