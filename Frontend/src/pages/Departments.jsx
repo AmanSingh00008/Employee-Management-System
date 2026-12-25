@@ -1,3 +1,4 @@
+import { useDialogFocus } from "../utils/useDialogFocus.js";
 import { matchesHeadFilter } from "../utils/department-head-filter.mjs";
 import { matchesDirectorySearch } from "../utils/directorySearch.js";
 
@@ -91,6 +92,7 @@ function StatusBadge({ status }) {
 }
 
 function DepartmentModal({ department, onClose, onSave, departments, employees }) {
+  const panelRef = useDialogFocus(onClose);
   const [form, setForm] = useState(department || emptyForm);
   const [error, setError] = useState("");
 
@@ -151,7 +153,7 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Department form" tabIndex={-1} className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
           <div>
             <h2 className="text-lg font-bold text-slate-900">
@@ -256,6 +258,7 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
 }
 
 function DepartmentDetails({ department, onClose, onEdit }) {
+  const panelRef = useDialogFocus(onClose);
   const index = [...department.name].reduce(
     (sum, character) => sum + character.charCodeAt(0),
     0
@@ -270,7 +273,7 @@ function DepartmentDetails({ department, onClose, onEdit }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Department details" tabIndex={-1} className="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 p-6">
           <h2 className="text-lg font-bold text-slate-900">
             Department Details

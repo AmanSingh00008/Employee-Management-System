@@ -1,3 +1,4 @@
+import { useDialogFocus } from "../utils/useDialogFocus.js";
 import { assetCategories as categories, assetFormPayload } from "../utils/asset-form.mjs";
 import { loadedFilterOptions } from "../utils/loaded-filter-options.mjs";
 
@@ -110,6 +111,7 @@ function SummaryCard({ title, value, subtitle, icon: Icon, color }) {
 }
 
 function AssetModal({ asset, onClose, onSave }) {
+  const panelRef = useDialogFocus(onClose);
   const [form, setForm] = useState(asset ? { ...asset, serialNumber: asset.serialNumber === "—" ? "" : asset.serialNumber } : { ...emptyForm });
   const [error, setError] = useState("");
 
@@ -143,7 +145,7 @@ function AssetModal({ asset, onClose, onSave }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Asset form" tabIndex={-1} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
           <div>
             <h2 className="text-lg font-bold text-gray-900">
@@ -285,6 +287,7 @@ function AssetModal({ asset, onClose, onSave }) {
 }
 
 function AssetDetails({ asset, onClose, onEdit }) {
+  const panelRef = useDialogFocus(onClose);
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 p-4"
@@ -292,7 +295,7 @@ function AssetDetails({ asset, onClose, onEdit }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Asset details" tabIndex={-1} className="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-gray-100 p-6">
           <div>
             <h2 className="text-lg font-bold text-gray-900">

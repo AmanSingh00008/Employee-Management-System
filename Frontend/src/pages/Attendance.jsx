@@ -1,3 +1,4 @@
+import { useDialogFocus } from "../utils/useDialogFocus.js";
 
 import { matchesClockFilter } from "../utils/attendance-clock-filter.mjs";
 import { attendanceDepartments } from "../utils/attendance-departments.mjs";
@@ -96,6 +97,7 @@ function SummaryCard({ title, value, subtitle, icon: Icon, color }) {
 }
 
 function AttendanceModal({ attendance, onClose, onSave, employees }) {
+  const panelRef = useDialogFocus(onClose);
   const [form, setForm] = useState(() => {
     if (attendance) {
       return {
@@ -137,7 +139,7 @@ function AttendanceModal({ attendance, onClose, onSave, employees }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Attendance form" tabIndex={-1} className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
           <div>
             <h2 className="text-lg font-bold text-gray-900">
@@ -280,6 +282,7 @@ function AttendanceModal({ attendance, onClose, onSave, employees }) {
 }
 
 function AttendanceDetails({ record, onClose }) {
+  const panelRef = useDialogFocus(onClose);
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 p-4"
@@ -287,7 +290,7 @@ function AttendanceDetails({ record, onClose }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Attendance details" tabIndex={-1} className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-gray-100 p-6">
           <div>
             <h2 className="text-lg font-bold text-gray-900">
