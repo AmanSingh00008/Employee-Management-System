@@ -1,3 +1,4 @@
+import { sortEmployeeDirectory } from "../utils/employee-sort.mjs";
 import { matchesDirectorySearch, matchesDirectoryFilter } from "../utils/directorySearch.js";
 
 import { useEffect, useMemo, useState } from "react";
@@ -245,6 +246,7 @@ function Employees() {
   const [departmentFilter, setDepartmentFilter] = useState("All Departments");
   const [typeFilter, setTypeFilter] = useState("All Types");
   const [statusFilter, setStatusFilter] = useState("All Statuses");
+  const [sort, setSort] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [modalEmployee, setModalEmployee] = useState(null);
   const [viewEmployee, setViewEmployee] = useState(null);
@@ -289,7 +291,7 @@ function Employees() {
   }, []);
 
   const filteredEmployees = useMemo(() => {
-    return employees.filter((employee) => {
+    return sortEmployeeDirectory(employees.filter((employee) => {
       const matchesSearch =
         matchesDirectorySearch(search, [employee.name, employee.email, employee.designation]);
 
@@ -302,8 +304,8 @@ function Employees() {
         employee.status === statusFilter;
 
       return matchesSearch && matchesDepartment && matchesStatus && matchesDirectoryFilter(employee.type, typeFilter, 'All Types');
-    });
-  }, [employees, search, departmentFilter, statusFilter, typeFilter]);
+    }), sort);
+  }, [employees, search, departmentFilter, statusFilter, typeFilter, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -507,6 +509,9 @@ function Employees() {
             <select aria-label="Filter employees by employment type" value={typeFilter} onChange={event => { setTypeFilter(event.target.value); setCurrentPage(1); }} className={selectClass}>
               {["All Types", "Full-time", "Part-time", "Contract", "Intern"].map(type => <option key={type}>{type}</option>)}
             </select>
+            <select aria-label="Sort employee directory" value={sort} onChange={event => { setSort(event.target.value); setCurrentPage(1); }} className={selectClass}>
+              <option value="">Default order</option><option value="name">Name A–Z</option><option value="newest">Newest joiners</option><option value="oldest">Longest-serving</option>
+            </select>
             <select aria-label="Filter employees by status" value={statusFilter} onChange={(event) => updateStatus(event.target.value)} className={selectClass}>
               <option>All Statuses</option>
               <option>Active</option>
@@ -514,9 +519,9 @@ function Employees() {
               <option>Inactive</option>
             </select>
           </div>
-          {(search || departmentFilter !== "All Departments" || statusFilter !== "All Statuses" || typeFilter !== "All Types") && (
+          {(search || departmentFilter !== "All Departments" || statusFilter !== "All Statuses" || typeFilter !== "All Types" || sort) && (
             <button type="button" className="mt-3 text-sm font-semibold text-indigo-700"
-              onClick={() => { updateSearch(""); updateDepartment("All Departments"); updateStatus("All Statuses"); setTypeFilter("All Types"); }}>
+              onClick={() => { updateSearch(""); updateDepartment("All Departments"); updateStatus("All Statuses"); setTypeFilter("All Types"); setSort(""); }}>
               Clear employee filters
             </button>
           )}
