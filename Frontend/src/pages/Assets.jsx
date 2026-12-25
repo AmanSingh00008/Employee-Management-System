@@ -1,3 +1,4 @@
+import { assetCategories as categories, assetFormPayload } from "../utils/asset-form.mjs";
 import { loadedFilterOptions } from "../utils/loaded-filter-options.mjs";
 
 import { matchesDirectorySearch, matchesDirectoryFilter } from "../utils/directorySearch.js";
@@ -27,39 +28,14 @@ import {
   Tag,
 } from "lucide-react";
 
-const categories = [
-  "Laptop",
-  "Monitor",
-  "Keyboard",
-  "Headphones",
-  "Mobile",
-  "Other",
-];
-
-const statuses = ["Available", "Assigned", "Maintenance", "Retired"];
-
-const conditions = ["Good", "Fair", "Needs Repair"];
-
-const departments = [
-  "Engineering",
-  "Marketing",
-  "Sales",
-  "Human Resources",
-  "Finance",
-  "Design",
-  "Operations",
-];
+const statuses = ["Available", "Assigned", "Maintenance", "Retired", "Lost"];
 
 const emptyForm = {
   name: "",
   category: "Laptop",
   assetTag: "",
   serialNumber: "",
-  assignedTo: "",
-  department: "Engineering",
   purchaseDate: "",
-  status: "Available",
-  condition: "Good",
   notes: "",
 };
 
@@ -134,7 +110,7 @@ function SummaryCard({ title, value, subtitle, icon: Icon, color }) {
 }
 
 function AssetModal({ asset, onClose, onSave }) {
-  const [form, setForm] = useState(asset ? { ...asset } : { ...emptyForm });
+  const [form, setForm] = useState(asset ? { ...asset, serialNumber: asset.serialNumber === "—" ? "" : asset.serialNumber } : { ...emptyForm });
   const [error, setError] = useState("");
 
   const inputClass =
@@ -143,15 +119,6 @@ function AssetModal({ asset, onClose, onSave }) {
   function updateField(field, value) {
     setForm((previous) => {
       const updated = { ...previous, [field]: value };
-
-      if (field === "assignedTo" && value.trim()) {
-        if (updated.status === "Available") updated.status = "Assigned";
-      }
-
-      if (field === "assignedTo" && !value.trim()) {
-        if (updated.status === "Assigned") updated.status = "Available";
-      }
-
       return updated;
     });
     setError("");
@@ -160,16 +127,12 @@ function AssetModal({ asset, onClose, onSave }) {
   function handleSubmit(event) {
     event.preventDefault();
 
-    if (form.status === "Assigned" && !form.assignedTo.trim()) {
-      setError("Please enter the employee name for an assigned asset.");
+    try {
+      assetFormPayload(form, Boolean(asset));
+    } catch (err) {
+      setError(err.message);
       return;
     }
-
-    if (form.status === "Available" && form.assignedTo.trim()) {
-      setError("Remove the assigned employee or change the asset status.");
-      return;
-    }
-
     onSave(form);
   }
 
@@ -238,6 +201,7 @@ function AssetModal({ asset, onClose, onSave }) {
               </label>
               <input
                 required
+                readOnly={Boolean(asset)}
                 value={form.assetTag}
                 onChange={(event) =>
                   updateField("assetTag", event.target.value)
@@ -263,37 +227,6 @@ function AssetModal({ asset, onClose, onSave }) {
 
             <div>
               <label className="text-sm font-medium text-gray-700">
-                Assigned employee
-              </label>
-              <input
-                value={form.assignedTo}
-                onChange={(event) =>
-                  updateField("assignedTo", event.target.value)
-                }
-                placeholder="Leave empty if unassigned"
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label className="text-sm font-medium text-gray-700">
-                Department
-              </label>
-              <select
-                value={form.department}
-                onChange={(event) =>
-                  updateField("department", event.target.value)
-                }
-                className={inputClass}
-              >
-                {departments.map((department) => (
-                  <option key={department}>{department}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="text-sm font-medium text-gray-700">
                 Purchase date
               </label>
               <input
@@ -306,37 +239,9 @@ function AssetModal({ asset, onClose, onSave }) {
               />
             </div>
 
-            <div>
-              <label className="text-sm font-medium text-gray-700">
-                Status
-              </label>
-              <select
-                value={form.status}
-                onChange={(event) => updateField("status", event.target.value)}
-                className={inputClass}
-              >
-                {statuses.map((status) => (
-                  <option key={status}>{status}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="text-sm font-medium text-gray-700">
-                Condition
-              </label>
-              <select
-                value={form.condition}
-                onChange={(event) =>
-                  updateField("condition", event.target.value)
-                }
-                className={inputClass}
-              >
-                {conditions.map((condition) => (
-                  <option key={condition}>{condition}</option>
-                ))}
-              </select>
-            </div>
+            {asset && (
+              <p className="text-sm text-gray-600">Current status: {asset.status}. Status and assignments are managed through asset workflows, not this form.</p>
+            )}
           </div>
 
           <div>
@@ -561,31 +466,7 @@ export default function Assets() {
 
   async function saveAsset(form) {
     try {
-      const categoryMap = {
-        "Laptop": "laptop",
-        "Monitor": "monitor",
-        "Keyboard": "keyboard",
-        "Headphones": "headphones",
-        "Mobile": "phone",
-        "Other": "other",
-      };
-
-      const statusMap = {
-        "Available": "available",
-        "Assigned": "assigned",
-        "Maintenance": "maintenance",
-        "Retired": "retired",
-      };
-
-      const assetData = {
-        name: form.name.trim(),
-        category: categoryMap[form.category] || "other",
-        assetCode: form.assetTag.trim(),
-        serialNumber: form.serialNumber.trim() || undefined,
-        status: statusMap[form.status] || "available",
-        purchaseDate: form.purchaseDate || undefined,
-        notes: form.notes || undefined,
-      };
+      const assetData = assetFormPayload(form, Boolean(editingAsset));
 
       if (editingAsset) {
         const updated = await updateAsset(editingAsset.id, assetData);
