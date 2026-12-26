@@ -1,3 +1,4 @@
+import { validateDepartmentFields } from "../utils/department-fields.mjs";
 import { useDialogFocus } from "../utils/useDialogFocus.js";
 import { matchesHeadFilter } from "../utils/department-head-filter.mjs";
 import { matchesDirectorySearch } from "../utils/directorySearch.js";
@@ -104,17 +105,15 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
 
     setForm((current) => ({
       ...current,
-      [name]: name === "code" ? value.toUpperCase().replace(/\s/g, "") : value,
+      [name]: name === "code" ? value.toUpperCase() : value,
     }));
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    if (!form.name.trim() || !form.code.trim()) {
-      setError("Department name and code are required.");
-      return;
-    }
+    const validationError = validateDepartmentFields(form);
+    if (validationError) { setError(validationError); return; }
 
     const duplicateName = departments.some(
       (item) =>
@@ -182,6 +181,7 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
               value={form.name}
               onChange={updateField}
               placeholder="e.g. Engineering"
+              maxLength={100}
               className={inputClass}
             />
           </label>
@@ -193,7 +193,7 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
               value={form.code}
               onChange={updateField}
               placeholder="e.g. ENG"
-              maxLength={10}
+              maxLength={20}
               className={inputClass}
             />
           </label>
@@ -206,6 +206,7 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
               onChange={updateField}
               rows={3}
               placeholder="What does this department do?"
+              maxLength={500}
               className={`${inputClass} resize-y`}
             />
           </label>
