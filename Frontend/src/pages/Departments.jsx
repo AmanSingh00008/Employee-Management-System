@@ -1,9 +1,10 @@
+import { createDepartmentSaveGate } from "../utils/department-save-gate.mjs";
 import { validateDepartmentFields } from "../utils/department-fields.mjs";
 import { useDialogFocus } from "../utils/useDialogFocus.js";
 import { matchesHeadFilter } from "../utils/department-head-filter.mjs";
 import { matchesDirectorySearch } from "../utils/directorySearch.js";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createDepartment,
   deactivateDepartment,
@@ -93,7 +94,11 @@ function StatusBadge({ status }) {
 }
 
 function DepartmentModal({ department, onClose, onSave, departments, employees }) {
-  const panelRef = useDialogFocus(onClose);
+  const saveGate = useRef(null);
+  if (!saveGate.current) saveGate.current = createDepartmentSaveGate();
+  const [saving, setSaving] = useState(false);
+  const close = () => { if (!saveGate.current.pending) onClose(); };
+  const panelRef = useDialogFocus(close);
   const [form, setForm] = useState(department || emptyForm);
   const [error, setError] = useState("");
 
@@ -109,8 +114,9 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (saveGate.current.pending) return;
 
     const validationError = validateDepartmentFields(form);
     if (validationError) { setError(validationError); return; }
@@ -137,19 +143,27 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
       return;
     }
 
-    onSave({
-      ...form,
-      name: form.name.trim(),
-      code: form.code.trim().toUpperCase(),
-      description: form.description.trim(),
-    });
+    setError("");
+    setSaving(true);
+    try {
+      await saveGate.current.run(() => onSave({
+        ...form,
+        name: form.name.trim(),
+        code: form.code.trim().toUpperCase(),
+        description: form.description.trim(),
+      }));
+    } catch (saveError) {
+      setError(saveError.response?.data?.message || "Failed to save department. Try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/40 p-4"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) close();
       }}
     >
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Department form" tabIndex={-1} className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
@@ -165,7 +179,8 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
+              disabled={saving}
             aria-label="Close modal"
             className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
           >
@@ -173,7 +188,8 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6">
+        <form onSubmit={handleSubmit} aria-busy={saving} className="space-y-5 p-6">
+          <fieldset disabled={saving} className="space-y-5">
           <label className="block text-sm font-medium text-slate-700">
             Department name *
             <input
@@ -228,6 +244,7 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
             </select>
           </label>
 
+          </fieldset>
           {error && (
             <p
               role="alert"
@@ -240,16 +257,18 @@ function DepartmentModal({ department, onClose, onSave, departments, employees }
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
             <button
               type="button"
-              onClick={onClose}
+              onClick={close}
+              disabled={saving}
               className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
+              disabled={saving}
               className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
             >
-              Save Department
+              {saving ? "Saving…" : "Save Department"}
             </button>
           </div>
         </form>
@@ -420,26 +439,22 @@ function Departments() {
     .reduce((total, department) => total + department.employeeCount, 0);
 
   const saveDepartment = async (form) => {
-    try {
-      const payload = {
-        name: form.name,
-        code: form.code,
-        description: form.description,
-        departmentHead: form.headId || null,
-      };
-      const record = form.id
-        ? await updateDepartment(form.id, payload)
-        : await createDepartment(payload);
-      const mapped = mapDepartment(record, employees);
-      setDepartments((current) => form.id
-        ? current.map((department) => department.id === form.id ? mapped : department)
-        : [mapped, ...current]);
-      setCurrentPage(1);
-      setNotice(form.id ? "Department updated successfully." : "Department created successfully.");
-      setModalDepartment(null);
-    } catch (error) {
-      setNotice(error.response?.data?.message || "Failed to save department.");
-    }
+    const payload = {
+      name: form.name,
+      code: form.code,
+      description: form.description,
+      departmentHead: form.headId || null,
+    };
+    const record = form.id
+      ? await updateDepartment(form.id, payload)
+      : await createDepartment(payload);
+    const mapped = mapDepartment(record, employees);
+    setDepartments((current) => form.id
+      ? current.map((department) => department.id === form.id ? mapped : department)
+      : [mapped, ...current]);
+    setCurrentPage(1);
+    setNotice(form.id ? "Department updated successfully." : "Department created successfully.");
+    setModalDepartment(null);
   };
 
   const editDepartment = (department) => {
