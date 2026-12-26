@@ -1,3 +1,4 @@
+import { availableLeaveTypes, leaveRequestPayload } from "../utils/leave-form.mjs";
 import { overlapsLeaveWindow, validLeaveWindow } from "../utils/leave-window.mjs";
 
 import { matchesDirectorySearch, matchesDirectoryFilter } from "../utils/directorySearch.js";
@@ -25,7 +26,7 @@ import {
 } from "lucide-react";
 
 const emptyForm = {
-  type: "Casual Leave",
+  typeId: "",
   from: "",
   to: "",
   reason: "",
@@ -97,7 +98,7 @@ function SummaryCard({ title, value, subtitle, icon: Icon, color }) {
 }
 
 function LeaveModal({ onClose, onSave, leaveTypes }) {
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(() => ({ ...emptyForm, typeId: availableLeaveTypes(leaveTypes)[0]?._id || "" }));
   const [error, setError] = useState("");
 
   function updateField(field, value) {
@@ -108,17 +109,11 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
   function handleSubmit(event) {
     event.preventDefault();
 
-    if (form.to < form.from) {
-      setError("End date cannot be earlier than start date.");
-      return;
+    try {
+      onSave(leaveRequestPayload(form, leaveTypes));
+    } catch (err) {
+      setError(err.message);
     }
-
-    if (getDays(form.from, form.to) < 1) {
-      setError("Please select a valid leave date.");
-      return;
-    }
-
-    onSave(form);
   }
 
   const inputClass =
@@ -158,12 +153,14 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
               Leave type
             </label>
             <select
-              value={form.type}
-              onChange={(event) => updateField("type", event.target.value)}
+              required
+              value={form.typeId}
+              onChange={(event) => updateField("typeId", event.target.value)}
               className={inputClass}
             >
-              {leaveTypes.map((type) => (
-                <option key={type}>{type}</option>
+              <option value="">Select an active leave type</option>
+              {availableLeaveTypes(leaveTypes).map((type) => (
+                <option key={type._id} value={type._id}>{type.name}</option>
               ))}
             </select>
           </div>
@@ -209,7 +206,8 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
             </label>
             <textarea
               required
-              minLength={5}
+              minLength={3}
+              maxLength={1000}
               rows={3}
               value={form.reason}
               onChange={(event) => updateField("reason", event.target.value)}
@@ -449,20 +447,9 @@ export default function Leaves() {
     }
   }
 
-  async function addLeave(form) {
+  async function addLeave(payload) {
     try {
-      const leaveType = leaveTypes.find((lt) => lt.name === form.type);
-      if (!leaveType) {
-        alert("Leave type not found. Please contact administrator.");
-        return;
-      }
-
-      const created = await createLeaveRequest({
-        leaveTypeId: leaveType._id,
-        startDate: form.from,
-        endDate: form.to,
-        reason: form.reason,
-      });
+      const created = await createLeaveRequest(payload);
 
       setLeaves((previous) => [mapLeaveRequest(created), ...previous]);
       setCurrentPage(1);
@@ -823,7 +810,7 @@ export default function Leaves() {
         <LeaveModal
           onClose={() => setShowModal(false)}
           onSave={addLeave}
-          leaveTypes={leaveTypes.map((lt) => lt.name)}
+          leaveTypes={leaveTypes}
         />
       )}
 
