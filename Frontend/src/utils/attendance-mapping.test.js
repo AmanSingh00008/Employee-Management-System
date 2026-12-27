@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mapAttendanceRecord } from "./workforceMappers.js";
+const employee = { _id: "e1", firstName: "Sample", lastName: "User", departmentId: { name: "Assembly" } };
+const record = { _id: "r1", date: "2026-12-27", status: "late" };
+test("joins attendance to the directory without losing the immutable employee ID", () => {
+  const mapped = mapAttendanceRecord({ ...record, employeeId: { _id: "e1", firstName: "Sample" } }, [employee]);
+  assert.equal(mapped.employeeId, "e1"); assert.equal(mapped.employee, "Sample User"); assert.equal(mapped.department, "Assembly");
+});
+test("create/update response with raw employee ID retains directory identity", () => {
+  const mapped = mapAttendanceRecord({ ...record, employeeId: "e1" }, [employee]);
+  assert.equal(mapped.employeeId, "e1"); assert.equal(mapped.employee, "Sample User"); assert.equal(mapped.department, "Assembly");
+});
+test("preserves populated names and unresolved IDs without fabricating department", () => {
+  const mapped = mapAttendanceRecord({ ...record, employeeId: { _id: "e2", firstName: "Another" } });
+  assert.equal(mapped.employeeId, "e2"); assert.equal(mapped.employee, "Another"); assert.equal(mapped.department, "—");
+  assert.equal(mapAttendanceRecord({ ...record, employeeId: "e3" }).employeeId, "e3");
+});

@@ -166,7 +166,8 @@ function AttendanceModal({ attendance, onClose, onSave, employees }) {
               Employee *
             </label>
             <select
-              required
+              required={!attendance}
+              disabled={Boolean(attendance)}
               value={form.employeeId || ""}
               onChange={(event) =>
                 updateField("employeeId", event.target.value)
@@ -174,6 +175,9 @@ function AttendanceModal({ attendance, onClose, onSave, employees }) {
               className={inputClass}
             >
               <option value="">Select an employee</option>
+              {attendance && form.employeeId && !employees.some((emp) => emp._id === form.employeeId) && (
+                <option value={form.employeeId}>{attendance.employee}</option>
+              )}
               {employees.map((emp) => (
                 <option key={emp._id} value={emp._id}>
                   {emp.firstName} {emp.lastName} - {emp.employeeCode}
@@ -189,6 +193,7 @@ function AttendanceModal({ attendance, onClose, onSave, employees }) {
             <input
               required
               type="date"
+              disabled={Boolean(attendance)}
               value={form.date}
               onChange={(event) => updateField("date", event.target.value)}
               className={inputClass}
@@ -422,7 +427,7 @@ export default function Attendance() {
           fetchEmployees(),
         ]);
         if (!cancelled) {
-          setRecords(rows.map(mapAttendanceRecord));
+          setRecords(rows.map((row) => mapAttendanceRecord(row, empList)));
           setEmployees(empList);
         }
       } catch (err) {
@@ -516,14 +521,13 @@ export default function Attendance() {
       };
 
       const employee = employees.find((emp) => emp._id === form.employeeId);
-      if (!employee) {
+      if (!editingRecord && !employee) {
         alert("Please select a valid employee.");
         return;
       }
 
       const attendanceData = {
-        employeeId: form.employeeId,
-        date: form.date,
+        ...(!editingRecord ? { employeeId: form.employeeId, date: form.date } : {}),
         checkIn: form.checkIn ? `${form.date}T${form.checkIn}:00.000Z` : null,
         checkOut: form.checkOut ? `${form.date}T${form.checkOut}:00.000Z` : null,
         status: statusMap[form.status] || "present",
@@ -534,12 +538,12 @@ export default function Attendance() {
         const updated = await updateAttendance(editingRecord.id, attendanceData);
         setRecords((previous) =>
           previous.map((record) =>
-            record.id === editingRecord.id ? mapAttendanceRecord(updated) : record
+            record.id === editingRecord.id ? mapAttendanceRecord(updated, employees) : record
           )
         );
       } else {
         const created = await createAttendance(attendanceData);
-        setRecords((previous) => [mapAttendanceRecord(created), ...previous]);
+        setRecords((previous) => [mapAttendanceRecord(created, employees), ...previous]);
       }
 
       setSelectedDate(form.date);

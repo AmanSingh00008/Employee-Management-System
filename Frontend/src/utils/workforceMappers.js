@@ -110,12 +110,16 @@ export function mapLeaveRequest(record) {
   };
 }
 
-export function mapAttendanceRecord(record) {
-  const employee = record.employeeId;
+export function mapAttendanceRecord(record, employees = []) {
+  const employeeRef = record.employeeId;
+  const employeeId = employeeRef?._id || (typeof employeeRef === "string" ? employeeRef : "");
+  const directoryEmployee = employees.find((employee) => employee._id === employeeId);
+  const employee = directoryEmployee || (typeof employeeRef === "object" ? employeeRef : null);
   return {
     id: record._id,
     employee: employeeName(employee),
-    department: "—",
+    employeeId,
+    department: employee?.departmentId?.name || "—",
     date: formatDate(record.date),
     checkIn: formatTime(record.checkIn),
     checkOut: formatTime(record.checkOut),
