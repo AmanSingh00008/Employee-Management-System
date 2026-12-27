@@ -25,14 +25,14 @@ import {
   Timer,
 } from "lucide-react";
 
-const today = new Date().toLocaleDateString("en-CA");
+function todayUtc() { return new Date().toISOString().slice(0, 10); }
 
 
 const statuses = ["Present", "Absent", "Late", "On Leave"];
 
 const emptyForm = {
   employeeId: "",
-  date: today,
+  date: "",
   checkIn: "",
   checkOut: "",
   status: "Present",
@@ -96,7 +96,7 @@ function SummaryCard({ title, value, subtitle, icon: Icon, color }) {
   );
 }
 
-function AttendanceModal({ attendance, onClose, onSave, employees }) {
+function AttendanceModal({ attendance, onClose, onSave, employees, selectedDate }) {
   const panelRef = useDialogFocus(onClose);
   const [form, setForm] = useState(() => {
     if (attendance) {
@@ -105,7 +105,7 @@ function AttendanceModal({ attendance, onClose, onSave, employees }) {
         employeeId: attendance.employeeId?._id || attendance.employeeId || "",
       };
     }
-    return { ...emptyForm };
+    return { ...emptyForm, date: selectedDate || todayUtc() };
   });
   const [error, setError] = useState("");
 
@@ -203,7 +203,7 @@ function AttendanceModal({ attendance, onClose, onSave, employees }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="text-sm font-medium text-gray-700">
-                Check-in time
+                Check-in time (UTC)
               </label>
               <input
                 type="time"
@@ -217,7 +217,7 @@ function AttendanceModal({ attendance, onClose, onSave, employees }) {
 
             <div>
               <label className="text-sm font-medium text-gray-700">
-                Check-out time
+                Check-out time (UTC)
               </label>
               <input
                 type="time"
@@ -339,14 +339,14 @@ function AttendanceDetails({ record, onClose }) {
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-gray-50 p-4">
               <Clock3 size={18} className="text-emerald-600" />
-              <p className="mt-3 text-xs text-gray-500">Check-in</p>
+              <p className="mt-3 text-xs text-gray-500">Check-in (UTC)</p>
               <p className="mt-1 font-semibold text-gray-900">
                 {record.checkIn || "Not recorded"}
               </p>
             </div>
             <div className="rounded-xl bg-gray-50 p-4">
               <Clock3 size={18} className="text-rose-600" />
-              <p className="mt-3 text-xs text-gray-500">Check-out</p>
+              <p className="mt-3 text-xs text-gray-500">Check-out (UTC)</p>
               <p className="mt-1 font-semibold text-gray-900">
                 {record.checkOut || "Not recorded"}
               </p>
@@ -407,7 +407,7 @@ export default function Attendance() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [clockFilter, setClockFilter] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All");
-  const [selectedDate, setSelectedDate] = useState(today);
+  const [selectedDate, setSelectedDate] = useState(todayUtc);
   const [currentPage, setCurrentPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
@@ -565,8 +565,8 @@ export default function Attendance() {
       "Employee",
       "Department",
       "Date",
-      "Check In",
-      "Check Out",
+      "Check In (UTC)",
+      "Check Out (UTC)",
       "Status",
       "Notes",
     ];
@@ -819,8 +819,8 @@ export default function Attendance() {
               <thead className="bg-gray-50">
                 <tr className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                   <th className="px-6 py-4">Employee</th>
-                  <th className="px-6 py-4">Check-in</th>
-                  <th className="px-6 py-4">Check-out</th>
+                  <th className="px-6 py-4">Check-in (UTC)</th>
+                  <th className="px-6 py-4">Check-out (UTC)</th>
                   <th className="px-6 py-4">Status</th>
                   <th className="px-6 py-4">Notes</th>
                   <th className="px-6 py-4 text-right">Actions</th>
@@ -988,6 +988,7 @@ export default function Attendance() {
           }}
           onSave={saveAttendance}
           employees={employees}
+          selectedDate={selectedDate}
         />
       )}
 

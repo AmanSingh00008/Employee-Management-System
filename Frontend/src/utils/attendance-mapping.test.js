@@ -16,3 +16,8 @@ test("preserves populated names and unresolved IDs without fabricating departmen
   assert.equal(mapped.employeeId, "e2"); assert.equal(mapped.employee, "Another"); assert.equal(mapped.department, "—");
   assert.equal(mapAttendanceRecord({ ...record, employeeId: "e3" }).employeeId, "e3");
 });
+
+test("attendance timestamps render as UTC even when browser locale is not UTC", () => {
+  const mapped = mapAttendanceRecord({ ...record, employeeId: "e1", checkIn: "2026-12-27T03:30:00.000Z", checkOut: "2026-12-27T12:00:00.000Z" }, [employee]);
+  assert.equal(mapped.checkIn, "03:30 AM"); assert.equal(mapped.checkOut, "12:00 PM");
+});
