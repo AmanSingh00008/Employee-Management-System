@@ -19,7 +19,7 @@ const LEAVE_STATUS = {
   cancelled: "Cancelled",
 };
 
-const ATTENDANCE_STATUS = {
+export const ATTENDANCE_STATUS = {
   present: "Present",
   absent: "Absent",
   late: "Late",
@@ -28,6 +28,10 @@ const ATTENDANCE_STATUS = {
   holiday: "Holiday",
   weekend: "Weekend",
 };
+
+export function attendanceStatusValue(label) {
+  return Object.keys(ATTENDANCE_STATUS).find((key) => ATTENDANCE_STATUS[key] === label);
+}
 
 const ASSET_STATUS = {
   available: "Available",

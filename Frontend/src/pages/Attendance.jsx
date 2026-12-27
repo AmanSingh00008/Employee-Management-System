@@ -6,7 +6,7 @@ import { matchesDirectorySearch } from "../utils/directorySearch.js";
 import { makeCsv } from "../utils/csv.js";
 import { useEffect, useMemo, useState } from "react";
 import { fetchAttendanceRecords, createAttendance, updateAttendance, fetchEmployees } from "../services/workforceApi.js";
-import { mapAttendanceRecord } from "../utils/workforceMappers.js";
+import { ATTENDANCE_STATUS, attendanceStatusValue, mapAttendanceRecord } from "../utils/workforceMappers.js";
 import {
   CalendarDays,
   Clock3,
@@ -28,7 +28,7 @@ import {
 function todayUtc() { return new Date().toISOString().slice(0, 10); }
 
 
-const statuses = ["Present", "Absent", "Late", "On Leave"];
+const statuses = Object.values(ATTENDANCE_STATUS);
 
 const emptyForm = {
   employeeId: "",
@@ -129,6 +129,10 @@ function AttendanceModal({ attendance, onClose, onSave, employees, selectedDate 
       return;
     }
 
+    if (!attendanceStatusValue(form.status)) {
+      setError("Please select a valid attendance status.");
+      return;
+    }
     onSave(form);
   }
 
@@ -513,12 +517,8 @@ export default function Attendance() {
 
   async function saveAttendance(form) {
     try {
-      const statusMap = {
-        "Present": "present",
-        "Absent": "absent",
-        "Late": "late",
-        "On Leave": "on_leave",
-      };
+      const status = attendanceStatusValue(form.status);
+      if (!status) return;
 
       const employee = employees.find((emp) => emp._id === form.employeeId);
       if (!editingRecord && !employee) {
@@ -530,7 +530,7 @@ export default function Attendance() {
         ...(!editingRecord ? { employeeId: form.employeeId, date: form.date } : {}),
         checkIn: form.checkIn ? `${form.date}T${form.checkIn}:00.000Z` : null,
         checkOut: form.checkOut ? `${form.date}T${form.checkOut}:00.000Z` : null,
-        status: statusMap[form.status] || "present",
+        status,
         notes: form.notes,
       };
 
