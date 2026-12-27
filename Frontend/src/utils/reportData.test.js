@@ -43,3 +43,15 @@ test("leave distribution accounts for every returned record, even unknown status
   assert.deepEqual(entries.map(x=>x.count),[1,1,1,1,2]);
   assert.equal(buildLeaveDistribution([]).every(x=>x.count===0),true);
 });
+
+
+test("rejects impossible timestamp calendar dates and local-time-dependent or numeric inputs", () => {
+  assert.deepEqual(buildMonthlyAttendance([
+    {date:"2025-02-30T06:00:00Z",status:"present"},
+    {date:"2025-02-30T23:59:00-05:00",status:"absent"},
+    {date:"2025-01-01T00:00:00",status:"late"},
+    {date:1735689600000,status:"present"},
+    {date:"2024-12-31T23:00:00-02:00",status:"present"},
+    {date:"2025-01-01T00:00:00.123Z",status:"late"},
+  ]), [{month:"Jan 2025",present:1,absent:0,late:1}]);
+});

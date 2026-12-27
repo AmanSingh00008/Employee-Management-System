@@ -4,12 +4,16 @@ const chartStatuses = new Set(["present", "absent", "late"]);
 export function buildMonthlyAttendance(records) {
   const byMonth = new Map();
   for (const record of records) {
-    if (!record?.date || !chartStatuses.has(record.status)) continue;
+    if (typeof record?.date !== "string" || !chartStatuses.has(record.status)) continue;
+    // Validate the calendar portion separately: Date.parse may normalize February 30,
+    // including in ISO timestamps with an offset. Reject zone-less timestamps so UTC
+    // grouping cannot depend on the browser's local time zone.
+    const day = /^\d{4}-\d{2}-\d{2}(?=$|T)/.exec(record.date)?.[0];
+    if (!day || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(record.date)) continue;
+    const calendar = new Date(day);
+    if (!Number.isFinite(calendar.getTime()) || calendar.toISOString().slice(0, 10) !== day) continue;
     const date = new Date(record.date);
-    // Date-only API values must round-trip (Date parses some impossible days by rolling into the next month).
-    if (typeof record.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date) &&
-        (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== record.date)) continue;
-    if (Number.isNaN(date.getTime())) continue;
+    if (!Number.isFinite(date.getTime())) continue;
     const key = date.toISOString().slice(0, 7);
     const totals = byMonth.get(key) ?? { month: monthLabel.format(date), present: 0, absent: 0, late: 0 };
     totals[record.status] += 1;
