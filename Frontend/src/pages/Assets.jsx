@@ -173,6 +173,7 @@ function AssetModal({ asset, onClose, onSave }) {
               </label>
               <input
                 required
+                maxLength={150}
                 value={form.name}
                 onChange={(event) => updateField("name", event.target.value)}
                 placeholder="e.g. Dell Latitude 5450"
@@ -204,6 +205,7 @@ function AssetModal({ asset, onClose, onSave }) {
               <input
                 required
                 readOnly={Boolean(asset)}
+                maxLength={50}
                 value={form.assetTag}
                 onChange={(event) =>
                   updateField("assetTag", event.target.value)
@@ -218,6 +220,7 @@ function AssetModal({ asset, onClose, onSave }) {
                 Serial number
               </label>
               <input
+                maxLength={150}
                 value={form.serialNumber}
                 onChange={(event) =>
                   updateField("serialNumber", event.target.value)
@@ -252,6 +255,7 @@ function AssetModal({ asset, onClose, onSave }) {
             </label>
             <textarea
               rows={3}
+              maxLength={1000}
               value={form.notes}
               onChange={(event) => updateField("notes", event.target.value)}
               placeholder="Add asset details or maintenance notes..."
@@ -260,7 +264,7 @@ function AssetModal({ asset, onClose, onSave }) {
           </div>
 
           {error && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {error}
             </p>
           )}
