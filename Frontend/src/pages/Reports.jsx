@@ -4,7 +4,8 @@ import { FileBarChart as FileBar } from "lucide-react";
 import { Pie, PieChart, ResponsiveContainer, Tooltip, Cell, LineChart, Line, CartesianGrid, XAxis, YAxis, Legend } from "recharts";
 import { fetchEmployees, fetchLeaveRequests, fetchAttendanceRecords, fetchAssets } from "../services/workforceApi.js";
 
-import { buildMonthlyAttendance, buildAssetDistribution, buildLeaveDistribution } from "../utils/reportData.js";
+import { makeCsv } from "../utils/csv.js";
+import { buildMonthlyAttendance, buildAssetDistribution, buildLeaveDistribution, buildReportExport } from "../utils/reportData.js";
 
 function StatCard({ title, value, subtitle }) {
   return (
@@ -65,6 +66,16 @@ export default function Reports() {
   const leaveSummary = useMemo(() => buildLeaveDistribution(leaves), [leaves]);
   const monthly = useMemo(() => buildMonthlyAttendance(attendance), [attendance]);
 
+  function exportSummary() {
+    const csv = makeCsv(buildReportExport({ employees, leaves, attendance, assets, unavailable }));
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "workforcehub-report-summary.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <div className="min-h-screen space-y-6 bg-slate-50 p-4 sm:p-6 lg:p-8">
       <div className="flex items-center justify-between">
@@ -75,9 +86,12 @@ export default function Reports() {
           </div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Reports & Analytics</h1>
         </div>
+        <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" disabled={loading || !checkedAt || unavailable.length === 4} onClick={exportSummary} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50">Export summary CSV</button>
         <button type="button" disabled={loading} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50" onClick={() => {
           setLoading(true); setUnavailable([]); setRefresh(value => value + 1);
         }}>{loading ? "Refreshing…" : "Refresh reports"}</button>
+        </div>
       </div>
       {checkedAt && !loading && <p className="text-xs text-slate-500">Last checked: <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString()}</time></p>}
 

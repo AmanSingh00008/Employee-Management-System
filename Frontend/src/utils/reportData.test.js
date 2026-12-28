@@ -55,3 +55,13 @@ test("rejects impossible timestamp calendar dates and local-time-dependent or nu
     {date:"2025-01-01T00:00:00.123Z",status:"late"},
   ]), [{month:"Jan 2025",present:1,absent:0,late:1}]);
 });
+
+test("aggregate export distinguishes unavailable sources from empty data and excludes personal fields", async () => {
+  const { buildReportExport } = await import("./reportData.js");
+  const rows = buildReportExport({employees:[{name:"Secret Name"}], leaves:[], attendance:[{date:"2026-12-01", status:"late", notes:"Private Notes"}], assets:[], unavailable:["assets"]});
+  assert.deepEqual(rows.find(r=>r[0]==="assets"), ["assets","Unavailable",""]);
+  assert.deepEqual(rows.find(r=>r[0]==="leave"), ["leave","Returned records",0]);
+  assert.deepEqual(rows.find(r=>r[1]==="Dec 2026 late"), ["attendance","Dec 2026 late",1]);
+  assert.equal(JSON.stringify(rows).includes("Secret Name"),false);
+  assert.equal(JSON.stringify(rows).includes("Private Notes"),false);
+});

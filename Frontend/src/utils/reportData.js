@@ -52,3 +52,22 @@ export function buildLeaveDistribution(records) {
   }
   return entries.map(([key,status]) => ({status,count:counts.get(key)}));
 }
+
+// Export only aggregate counts from successful API responses. Missing sources
+// are labelled unavailable rather than represented by misleading zero counts.
+export function buildReportExport({ employees, leaves, attendance, assets, unavailable = [] }) {
+  const rows = [["Source", "Metric", "Count"]];
+  for (const [source, records] of [["employees", employees], ["leave", leaves], ["attendance", attendance], ["assets", assets]]) {
+    if (unavailable.includes(source) || !Array.isArray(records)) {
+      rows.push([source, "Unavailable", ""]);
+      continue;
+    }
+    rows.push([source, "Returned records", records.length]);
+    if (source === "leave") for (const row of buildLeaveDistribution(records)) rows.push([source, row.status, row.count]);
+    if (source === "attendance") for (const row of buildMonthlyAttendance(records)) {
+      for (const status of ["present", "absent", "late"]) rows.push([source, row.month + " " + status, row[status]]);
+    }
+    if (source === "assets") for (const row of buildAssetDistribution(records)) rows.push([source, row.name, row.value]);
+  }
+  return rows;
+}
