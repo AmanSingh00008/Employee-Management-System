@@ -53,6 +53,21 @@ export function buildLeaveDistribution(records) {
   return entries.map(([key,status]) => ({status,count:counts.get(key)}));
 }
 
+// Include every status supported by Attendance, not merely the three chart series.
+// Unknown/malformed records are counted separately so totals reconcile.
+export function buildAttendanceDistribution(records) {
+  const entries = [["present", "Present"], ["absent", "Absent"], ["late", "Late"],
+    ["half_day", "Half day"], ["on_leave", "On leave"], ["holiday", "Holiday"],
+    ["weekend", "Weekend"], ["other", "Other / unknown"]];
+  const counts = new Map(entries.map(([key]) => [key, 0]));
+  for (const record of records) {
+    const status = typeof record?.status === "string" ? record.status.trim().toLowerCase() : "";
+    const key = counts.has(status) ? status : "other";
+    counts.set(key, counts.get(key) + 1);
+  }
+  return entries.map(([key, status]) => ({status, count: counts.get(key)}));
+}
+
 // Export only aggregate counts from successful API responses. Missing sources
 // are labelled unavailable rather than represented by misleading zero counts.
 export function buildReportExport({ employees, leaves, attendance, assets, unavailable = [] }) {
@@ -64,8 +79,11 @@ export function buildReportExport({ employees, leaves, attendance, assets, unava
     }
     rows.push([source, "Returned records", records.length]);
     if (source === "leave") for (const row of buildLeaveDistribution(records)) rows.push([source, row.status, row.count]);
-    if (source === "attendance") for (const row of buildMonthlyAttendance(records)) {
-      for (const status of ["present", "absent", "late"]) rows.push([source, row.month + " " + status, row[status]]);
+    if (source === "attendance") {
+      for (const row of buildAttendanceDistribution(records)) rows.push([source, row.status, row.count]);
+      for (const row of buildMonthlyAttendance(records)) {
+        for (const status of ["present", "absent", "late"]) rows.push([source, row.month + " " + status, row[status]]);
+      }
     }
     if (source === "assets") for (const row of buildAssetDistribution(records)) rows.push([source, row.name, row.value]);
   }

@@ -65,3 +65,22 @@ test("aggregate export distinguishes unavailable sources from empty data and exc
   assert.equal(JSON.stringify(rows).includes("Secret Name"),false);
   assert.equal(JSON.stringify(rows).includes("Private Notes"),false);
 });
+
+test("attendance distribution reconciles all seven model statuses and unknown records", async () => {
+  const { buildAttendanceDistribution } = await import("./reportData.js");
+  const records = ["present","absent","late","half_day","on_leave","holiday","weekend"," Late ","bad",null].map(status=>({status}));
+  records.push(null);
+  const rows = buildAttendanceDistribution(records);
+  assert.deepEqual(rows.map(row=>row.count), [1,1,2,1,1,1,1,3]);
+  assert.equal(rows.reduce((sum,row)=>sum+row.count,0), records.length);
+  assert.ok(buildAttendanceDistribution([]).every(row=>row.count===0));
+});
+test("aggregate export reconciles statuses without disclosing records", async () => {
+  const { buildReportExport } = await import("./reportData.js");
+  const rows = buildReportExport({employees:[],leaves:[],assets:[],attendance:[{status:"half_day",date:"2026-12-01",notes:"Secret note"},{status:"holiday"}]});
+  assert.deepEqual(rows.find(row=>row[1]==="Half day"), ["attendance","Half day",1]);
+  assert.deepEqual(rows.find(row=>row[1]==="Holiday"), ["attendance","Holiday",1]);
+  assert.ok(!JSON.stringify(rows).includes("Secret note"));
+  const unavailable = buildReportExport({attendance:[],unavailable:["attendance"]}).filter(row=>row[0]==="attendance");
+  assert.deepEqual(unavailable,[["attendance","Unavailable",""]]);
+});
