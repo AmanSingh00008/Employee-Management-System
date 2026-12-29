@@ -1,3 +1,4 @@
+import { createLeaveMutationGate } from "../utils/leave-mutation-gate.mjs";
 import { useDialogFocus } from "../utils/useDialogFocus.js";
 import { availableLeaveTypes, leaveRequestPayload } from "../utils/leave-form.mjs";
 import { overlapsLeaveWindow, validLeaveWindow } from "../utils/leave-window.mjs";
@@ -98,7 +99,7 @@ function SummaryCard({ title, value, subtitle, icon: Icon, color }) {
   );
 }
 
-function LeaveModal({ onClose, onSave, leaveTypes }) {
+function LeaveModal({ onClose, onSave, leaveTypes, mutating, mutationError }) {
   const panelRef = useDialogFocus(onClose);
   const [form, setForm] = useState(() => ({ ...emptyForm, typeId: availableLeaveTypes(leaveTypes)[0]?._id || "" }));
   const [error, setError] = useState("");
@@ -110,6 +111,8 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
 
   function handleSubmit(event) {
     event.preventDefault();
+    if (mutating) return;
+    setError("");
 
     try {
       onSave(leaveRequestPayload(form, leaveTypes));
@@ -141,6 +144,7 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
 
           <button
             type="button"
+            disabled={mutating}
             onClick={onClose}
             className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
             aria-label="Close modal"
@@ -156,6 +160,7 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
             </label>
             <select
               id="leave-create-type"
+              disabled={mutating}
               required
               value={form.typeId}
               onChange={(event) => updateField("typeId", event.target.value)}
@@ -175,6 +180,7 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
               </label>
               <input
                 id="leave-create-start"
+                disabled={mutating}
                 required
                 type="date"
                 value={form.from}
@@ -189,6 +195,7 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
               </label>
               <input
                 id="leave-create-end"
+                disabled={mutating}
                 required
                 type="date"
                 min={form.from || undefined}
@@ -211,6 +218,7 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
             </label>
             <textarea
               id="leave-create-reason"
+              disabled={mutating}
               required
               minLength={3}
               maxLength={1000}
@@ -228,9 +236,12 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
             </p>
           )}
 
+          {mutationError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{mutationError}</p>}
+          {mutating && <p role="status" className="text-sm text-gray-500">Submitting leave request…</p>}
           <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
             <button
               type="button"
+              disabled={mutating}
               onClick={onClose}
               className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
             >
@@ -239,9 +250,10 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
 
             <button
               type="submit"
+              disabled={mutating}
               className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
             >
-              Submit Request
+              {mutating ? "Submitting…" : "Submit Request"}
             </button>
           </div>
         </form>
@@ -250,7 +262,7 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
   );
 }
 
-function LeaveDetails({ leave, onClose, onStatusChange }) {
+function LeaveDetails({ leave, onClose, onStatusChange, mutating, mutationError }) {
   const panelRef = useDialogFocus(onClose);
   return (
     <div
@@ -271,6 +283,7 @@ function LeaveDetails({ leave, onClose, onStatusChange }) {
           </div>
 
           <button
+            disabled={mutating}
             onClick={onClose}
             className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
             aria-label="Close details"
@@ -331,15 +344,19 @@ function LeaveDetails({ leave, onClose, onStatusChange }) {
             Applied on {formatDate(leave.appliedOn)}
           </p>
 
+          {mutationError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{mutationError}</p>}
+          {mutating && <p role="status" className="text-sm text-gray-500">Updating leave request…</p>}
           {leave.status === "Pending" && (
             <div className="flex gap-3 border-t border-gray-100 pt-4">
               <button
+                disabled={mutating}
                 onClick={() => onStatusChange(leave.id, "Rejected")}
                 className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50"
               >
                 <X size={16} /> Reject
               </button>
               <button
+                disabled={mutating}
                 onClick={() => onStatusChange(leave.id, "Approved")}
                 className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
               >
@@ -367,6 +384,9 @@ export default function Leaves() {
   const [currentPage, setCurrentPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
   const [selectedLeave, setSelectedLeave] = useState(null);
+  const [mutationGate] = useState(createLeaveMutationGate);
+  const [mutating, setMutating] = useState(false);
+  const [mutationError, setMutationError] = useState("");
 
   const pageSize = 6;
 
@@ -436,38 +456,62 @@ export default function Leaves() {
     safePage * pageSize
   );
 
-  async function updateStatus(id, status) {
+  async function mutate(action, fallback) {
+    const release = mutationGate.begin();
+    if (!release) return;
+    setMutating(true);
+    setMutationError("");
     try {
-      const updated = await reviewLeaveRequest(id, {
-        status: status.toLowerCase(),
-      });
-      setLeaves((previous) =>
-        previous.map((leave) =>
-          leave.id === id ? mapLeaveRequest(updated) : leave
-        )
-      );
-      setSelectedLeave((previous) =>
-        previous?.id === id ? mapLeaveRequest(updated) : previous
-      );
-    } catch (err) {
-      console.error("Failed to update leave status:", err);
+      await action();
+    } catch (error) {
+      const message = error?.response?.data?.message;
+      setMutationError(typeof message === "string" && message.trim() ? message : fallback);
+    } finally {
+      release();
+      setMutating(false);
     }
   }
 
-  async function addLeave(payload) {
-    try {
-      const created = await createLeaveRequest(payload);
+  async function updateStatus(id, status) {
+    if (leaves.find(leave => leave.id === id)?.status !== "Pending") return;
+    await mutate(async () => {
+      const updated = mapLeaveRequest(await reviewLeaveRequest(id, {
+        status: status.toLowerCase(),
+      }));
+      setLeaves(previous => previous.map(leave => leave.id === id ? updated : leave));
+      setSelectedLeave(previous => previous?.id === id ? updated : previous);
+    }, "Could not confirm the update. Refresh before trying again.");
+  }
 
-      setLeaves((previous) => [mapLeaveRequest(created), ...previous]);
+  async function addLeave(payload) {
+    await mutate(async () => {
+      const created = await createLeaveRequest(payload);
+      setLeaves(previous => [mapLeaveRequest(created), ...previous]);
       setCurrentPage(1);
       setShowModal(false);
       setSearch("");
       setStatusFilter("All");
       setTypeFilter("All");
-    } catch (err) {
-      console.error("Failed to create leave request:", err);
-      alert(err.response?.data?.message || "Failed to create leave request.");
-    }
+    }, "Could not confirm the new leave request. Refresh before trying again.");
+  }
+
+  function closeLeaveDialog() {
+    if (mutationGate.busy) return;
+    setMutationError("");
+    setShowModal(false);
+    setSelectedLeave(null);
+  }
+
+  function openCreateDialog() {
+    if (mutationGate.busy) return;
+    setMutationError("");
+    setShowModal(true);
+  }
+
+  function openLeaveDetails(leave) {
+    if (mutationGate.busy) return;
+    setMutationError("");
+    setSelectedLeave(leave);
   }
 
   function changeFilter(setter, value) {
@@ -484,6 +528,8 @@ export default function Leaves() {
           </div>
         )}
 
+        {!showModal && !selectedLeave && mutationError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{mutationError}</p>}
+        {!showModal && !selectedLeave && mutating && <p role="status" className="text-sm text-gray-500">Updating leave request…</p>}
         {loading && !loadError && (
           <p className="text-sm text-gray-500">Loading leave requests from the server…</p>
         )}
@@ -504,7 +550,8 @@ export default function Leaves() {
           </div>
 
           <button
-            onClick={() => setShowModal(true)}
+            disabled={mutating}
+            onClick={openCreateDialog}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
           >
             <Plus size={18} />
@@ -711,7 +758,8 @@ export default function Leaves() {
                         <button
                           title="View details"
                           aria-label={`View leave request details for ${leave.employee}`}
-                          onClick={() => setSelectedLeave(leave)}
+                          disabled={mutating}
+                          onClick={() => openLeaveDetails(leave)}
                           className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-100"
                         >
                           <Eye size={16} />
@@ -722,6 +770,7 @@ export default function Leaves() {
                             <button
                               title="Approve"
                               aria-label={`Approve leave request for ${leave.employee}`}
+                              disabled={mutating}
                               onClick={() => updateStatus(leave.id, "Approved")}
                               className="rounded-lg border border-emerald-200 p-2 text-emerald-700 hover:bg-emerald-50"
                             >
@@ -730,6 +779,7 @@ export default function Leaves() {
                             <button
                               title="Reject"
                               aria-label={`Reject leave request for ${leave.employee}`}
+                              disabled={mutating}
                               onClick={() => updateStatus(leave.id, "Rejected")}
                               className="rounded-lg border border-rose-200 p-2 text-rose-700 hover:bg-rose-50"
                             >
@@ -818,7 +868,9 @@ export default function Leaves() {
 
       {showModal && (
         <LeaveModal
-          onClose={() => setShowModal(false)}
+          onClose={closeLeaveDialog}
+          mutating={mutating}
+          mutationError={mutationError}
           onSave={addLeave}
           leaveTypes={leaveTypes}
         />
@@ -827,7 +879,9 @@ export default function Leaves() {
       {selectedLeave && (
         <LeaveDetails
           leave={selectedLeave}
-          onClose={() => setSelectedLeave(null)}
+          onClose={closeLeaveDialog}
+          mutating={mutating}
+          mutationError={mutationError}
           onStatusChange={updateStatus}
         />
       )}
