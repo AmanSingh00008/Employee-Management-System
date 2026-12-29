@@ -2,7 +2,7 @@ import { useDialogFocus } from "../utils/useDialogFocus.js";
 import { assetCategories as categories, assetFormPayload } from "../utils/asset-form.mjs";
 import { loadedFilterOptions } from "../utils/loaded-filter-options.mjs";
 
-import { matchesDirectorySearch, matchesDirectoryFilter } from "../utils/directorySearch.js";
+import { matchesDirectorySearch } from "../utils/directorySearch.js";
 import { makeCsv } from "../utils/csv.js";
 import { useEffect, useMemo, useState } from "react";
 import { fetchAssets, createAsset, updateAsset } from "../services/workforceApi.js";
@@ -337,7 +337,7 @@ function AssetDetails({ asset, onClose, onEdit }) {
               ["Department", asset.department],
               ["Condition", asset.condition],
               ["Purchase date", formatDate(asset.purchaseDate)],
-              ["Assigned to", asset.assignedTo || "Unassigned"],
+              ["Assignment information", asset.assignedTo || "Not provided"],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl bg-gray-50 p-3">
                 <p className="text-xs text-gray-500">{label}</p>
@@ -382,7 +382,6 @@ export default function Assets() {
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [conditionFilter, setConditionFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
@@ -443,9 +442,9 @@ export default function Assets() {
       const matchesCategory =
         categoryFilter === "All" || asset.category === categoryFilter;
 
-      return matchesSearch && matchesStatus && matchesCategory && matchesDirectoryFilter(asset.condition, conditionFilter);
+      return matchesSearch && matchesStatus && matchesCategory;
     });
-  }, [assets, search, statusFilter, categoryFilter, conditionFilter]);
+  }, [assets, search, statusFilter, categoryFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredAssets.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -505,7 +504,7 @@ export default function Assets() {
       "Category",
       "Asset Tag",
       "Serial Number",
-      "Assigned To",
+      "Assignment Information",
       "Department",
       "Purchase Date",
       "Status",
@@ -564,7 +563,7 @@ export default function Assets() {
               Asset Management
             </h1>
             <p className="mt-2 text-sm text-gray-500">
-              Track company equipment, assignments and asset condition.
+              Track company equipment and assignment status. Physical condition is not recorded by the catalog API.
             </p>
           </div>
 
@@ -642,7 +641,7 @@ export default function Assets() {
                   Company Assets
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
-                  View, assign and update company equipment.
+                  View and update company equipment.
                 </p>
               </div>
 
@@ -674,9 +673,6 @@ export default function Assets() {
                   {loadedFilterOptions(categories, assets, "category", categoryFilter).map(category => <option key={category}>{category}</option>)}
                 </select>
 
-                <select aria-label="Filter assets by condition" value={conditionFilter} onChange={event => changeFilter(setConditionFilter,event.target.value)} className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 sm:w-40">
-                  <option value="All">All conditions</option>{[...new Set(assets.map(asset => asset.condition).filter(Boolean))].sort().map(condition => <option key={condition}>{condition}</option>)}
-                </select>
                 <select
                   value={statusFilter}
                   onChange={(event) =>
@@ -697,7 +693,7 @@ export default function Assets() {
                 <tr className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                   <th className="px-6 py-4">Asset</th>
                   <th className="px-6 py-4">Asset Tag</th>
-                  <th className="px-6 py-4">Assigned To</th>
+                  <th className="px-6 py-4">Assignment</th>
                   <th className="px-6 py-4">Purchase Date</th>
                   <th className="px-6 py-4">Condition</th>
                   <th className="px-6 py-4">Status</th>
@@ -735,7 +731,7 @@ export default function Assets() {
 
                     <td className="px-6 py-4">
                       <p className="text-sm font-medium text-gray-800">
-                        {asset.assignedTo || "Unassigned"}
+                        {asset.assignedTo || "Not provided"}
                       </p>
                     </td>
 
@@ -747,17 +743,7 @@ export default function Assets() {
                     </td>
 
                     <td className="px-6 py-4">
-                      <span
-                        className={`text-sm font-medium ${
-                          asset.condition === "Needs Repair"
-                            ? "text-rose-600"
-                            : asset.condition === "Fair"
-                              ? "text-amber-600"
-                              : "text-gray-700"
-                        }`}
-                      >
-                        {asset.condition}
-                      </span>
+                      <span className="text-sm text-gray-600">{asset.condition}</span>
                     </td>
 
                     <td className="px-6 py-4">

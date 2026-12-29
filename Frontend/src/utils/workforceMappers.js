@@ -140,11 +140,11 @@ export function mapAsset(record) {
     category: ASSET_CATEGORY[record.category] || record.category,
     assetTag: record.assetCode,
     serialNumber: record.serialNumber || "—",
-    assignedTo: record.status === "assigned" ? "Assigned" : "—",
-    department: "—",
+    assignedTo: record.status === "assigned" ? "Assigned (employee not provided)" : "—",
+    department: "Not provided",
     purchaseDate: formatDate(record.purchaseDate),
     status: ASSET_STATUS[record.status] || record.status,
-    condition: "Good",
+    condition: "Not recorded",
     notes: record.notes || "",
   };
 }
