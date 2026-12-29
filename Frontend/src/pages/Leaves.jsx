@@ -1,3 +1,4 @@
+import { useDialogFocus } from "../utils/useDialogFocus.js";
 import { availableLeaveTypes, leaveRequestPayload } from "../utils/leave-form.mjs";
 import { overlapsLeaveWindow, validLeaveWindow } from "../utils/leave-window.mjs";
 
@@ -98,6 +99,7 @@ function SummaryCard({ title, value, subtitle, icon: Icon, color }) {
 }
 
 function LeaveModal({ onClose, onSave, leaveTypes }) {
+  const panelRef = useDialogFocus(onClose);
   const [form, setForm] = useState(() => ({ ...emptyForm, typeId: availableLeaveTypes(leaveTypes)[0]?._id || "" }));
   const [error, setError] = useState("");
 
@@ -126,10 +128,10 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="leave-create-heading" tabIndex={-1} className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">
+            <h2 id="leave-create-heading" className="text-lg font-bold text-gray-900">
               Create Leave Request
             </h2>
             <p className="mt-1 text-sm text-gray-500">
@@ -149,10 +151,11 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
 
         <form onSubmit={handleSubmit} className="space-y-4 p-6">
           <div>
-            <label className="text-sm font-medium text-gray-700">
+            <label htmlFor="leave-create-type" className="text-sm font-medium text-gray-700">
               Leave type
             </label>
             <select
+              id="leave-create-type"
               required
               value={form.typeId}
               onChange={(event) => updateField("typeId", event.target.value)}
@@ -167,10 +170,11 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-sm font-medium text-gray-700">
+              <label htmlFor="leave-create-start" className="text-sm font-medium text-gray-700">
                 Start date *
               </label>
               <input
+                id="leave-create-start"
                 required
                 type="date"
                 value={form.from}
@@ -180,10 +184,11 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
             </div>
 
             <div>
-              <label className="text-sm font-medium text-gray-700">
+              <label htmlFor="leave-create-end" className="text-sm font-medium text-gray-700">
                 End date *
               </label>
               <input
+                id="leave-create-end"
                 required
                 type="date"
                 min={form.from || undefined}
@@ -201,10 +206,11 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
           )}
 
           <div>
-            <label className="text-sm font-medium text-gray-700">
+            <label htmlFor="leave-create-reason" className="text-sm font-medium text-gray-700">
               Reason for leave *
             </label>
             <textarea
+              id="leave-create-reason"
               required
               minLength={3}
               maxLength={1000}
@@ -217,7 +223,7 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
           </div>
 
           {error && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {error}
             </p>
           )}
@@ -245,6 +251,7 @@ function LeaveModal({ onClose, onSave, leaveTypes }) {
 }
 
 function LeaveDetails({ leave, onClose, onStatusChange }) {
+  const panelRef = useDialogFocus(onClose);
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 p-4"
@@ -252,10 +259,10 @@ function LeaveDetails({ leave, onClose, onStatusChange }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="leave-details-heading" tabIndex={-1} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="flex items-start justify-between border-b border-gray-100 p-6">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">
+            <h2 id="leave-details-heading" className="text-lg font-bold text-gray-900">
               Leave Request Details
             </h2>
             <p className="mt-1 text-sm text-gray-500">
@@ -703,6 +710,7 @@ export default function Leaves() {
                       <div className="flex items-center justify-end gap-2">
                         <button
                           title="View details"
+                          aria-label={`View leave request details for ${leave.employee}`}
                           onClick={() => setSelectedLeave(leave)}
                           className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-100"
                         >
@@ -713,6 +721,7 @@ export default function Leaves() {
                           <>
                             <button
                               title="Approve"
+                              aria-label={`Approve leave request for ${leave.employee}`}
                               onClick={() => updateStatus(leave.id, "Approved")}
                               className="rounded-lg border border-emerald-200 p-2 text-emerald-700 hover:bg-emerald-50"
                             >
@@ -720,6 +729,7 @@ export default function Leaves() {
                             </button>
                             <button
                               title="Reject"
+                              aria-label={`Reject leave request for ${leave.employee}`}
                               onClick={() => updateStatus(leave.id, "Rejected")}
                               className="rounded-lg border border-rose-200 p-2 text-rose-700 hover:bg-rose-50"
                             >
