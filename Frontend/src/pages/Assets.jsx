@@ -1,3 +1,4 @@
+import { sortAssets } from "../utils/asset-sort.mjs";
 import { useDialogFocus } from "../utils/useDialogFocus.js";
 import { assetCategories as categories, assetFormPayload } from "../utils/asset-form.mjs";
 import { loadedFilterOptions } from "../utils/loaded-filter-options.mjs";
@@ -383,6 +384,7 @@ export default function Assets() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState("All");
+  const [sortMode, setSortMode] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
   const [editingAsset, setEditingAsset] = useState(null);
@@ -431,7 +433,7 @@ export default function Assets() {
   );
 
   const filteredAssets = useMemo(() => {
-    return assets.filter((asset) => {
+    return sortAssets(assets.filter((asset) => {
       const matchesSearch = matchesDirectorySearch(search, [
         asset.name, asset.assetTag, asset.assignedTo, asset.serialNumber, asset.category,
       ]);
@@ -443,8 +445,8 @@ export default function Assets() {
         categoryFilter === "All" || asset.category === categoryFilter;
 
       return matchesSearch && matchesStatus && matchesCategory;
-    });
-  }, [assets, search, statusFilter, categoryFilter]);
+    }), sortMode);
+  }, [assets, search, statusFilter, categoryFilter, sortMode]);
 
   const totalPages = Math.max(1, Math.ceil(filteredAssets.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -645,7 +647,7 @@ export default function Assets() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="flex flex-col flex-wrap gap-3 sm:flex-row">
                 <div className="relative sm:w-64">
                   <Search
                     size={18}
@@ -682,6 +684,13 @@ export default function Assets() {
                 >
                   <option value="All">All statuses</option>
                   {loadedFilterOptions(statuses, assets, "status", statusFilter).map(status => <option key={status}>{status}</option>)}
+                </select>
+                <select aria-label="Sort assets" value={sortMode} onChange={event => changeFilter(setSortMode, event.target.value)} className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700">
+                  <option value="">Catalog order</option>
+                  <option value="name">Asset name</option>
+                  <option value="tag">Asset tag</option>
+                  <option value="purchase-oldest">Oldest purchase</option>
+                  <option value="purchase-newest">Newest purchase</option>
                 </select>
               </div>
             </div>
