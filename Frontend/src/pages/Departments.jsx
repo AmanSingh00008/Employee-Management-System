@@ -2,6 +2,7 @@ import { createDepartmentSaveGate } from "../utils/department-save-gate.mjs";
 import { validateDepartmentFields } from "../utils/department-fields.mjs";
 import { useDialogFocus } from "../utils/useDialogFocus.js";
 import { matchesHeadFilter } from "../utils/department-head-filter.mjs";
+import { sortDepartments } from "../utils/department-sort.mjs";
 import { matchesDirectorySearch } from "../utils/directorySearch.js";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -369,6 +370,7 @@ function Departments() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Statuses");
   const [headFilter, setHeadFilter] = useState("");
+  const [sortMode, setSortMode] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [modalDepartment, setModalDepartment] = useState(null);
   const [viewDepartment, setViewDepartment] = useState(null);
@@ -409,7 +411,7 @@ function Departments() {
   }, [user?.role]);
 
   const filteredDepartments = useMemo(() => {
-    return departments.filter((department) => {
+    const matches = departments.filter((department) => {
       const matchesSearch =
         matchesDirectorySearch(search, [department.name, department.code, department.head]);
 
@@ -419,7 +421,8 @@ function Departments() {
 
       return matchesSearch && matchesStatus && matchesHeadFilter(department, headFilter);
     });
-  }, [departments, search, statusFilter, headFilter]);
+    return sortDepartments(matches, sortMode);
+  }, [departments, search, statusFilter, headFilter, sortMode]);
 
   const totalPages = Math.max(
     1,
@@ -761,9 +764,21 @@ function Departments() {
           </select>
 
           <select aria-label="Filter head assignment" value={headFilter} onChange={event => { setHeadFilter(event.target.value); setCurrentPage(1); }} className={inputClass}><option value="">All head assignments</option><option value="assigned">Head assigned</option><option value="unassigned">No head assigned</option></select>
-          {(search || headFilter || statusFilter !== "All Statuses") && (
+          <select
+            aria-label="Sort departments"
+            value={sortMode}
+            onChange={(event) => { setSortMode(event.target.value); setCurrentPage(1); }}
+            className={inputClass}
+          >
+            <option value="">Current order</option>
+            <option value="name-asc">Name: A–Z</option>
+            <option value="name-desc">Name: Z–A</option>
+            <option value="code-asc">Code: A–Z</option>
+            <option value="employees-desc">Loaded employee count: high to low</option>
+          </select>
+          {(search || headFilter || statusFilter !== "All Statuses" || sortMode) && (
             <button type="button" className="text-sm font-semibold text-indigo-700"
-              onClick={() => { setSearch(""); setStatusFilter("All Statuses"); setHeadFilter(""); setCurrentPage(1); }}>
+              onClick={() => { setSearch(""); setStatusFilter("All Statuses"); setHeadFilter(""); setSortMode(""); setCurrentPage(1); }}>
               Clear department filters
             </button>
           )}
